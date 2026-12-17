@@ -116,3 +116,10 @@ dist
 .pnp.*
 
 .DS_Store
+# Personal files
+*.pdf
+!assets/*.pdf
+MyCV*.pdf
+.packages
+.playwright-mcp/
+.claude/
