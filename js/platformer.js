@@ -1,107 +1,77 @@
 // ============================================================================
-// Full-Viewport Vector Line-Art Side-Scrolling Platformer Engine
-// Includes: Distributed Request Trace, Idempotent Retry Echo, CI/CD Time
-// Compression, Moving Platforms, Aerial Bounce Nodes & Fair Speedrun Timer
+// Left-Side Thruster / Hover Descent Engine (Centered Stage + DOM-Synced Shaft)
+// Left ~24% of centered 1400px stage = Interactive Thruster Shaft
+// Right ~72% of centered 1400px stage = Natural-flow Editorial Portfolio
 // ============================================================================
 
 window.PlatformerEngine = (function () {
     const LEVEL = window.PORTFOLIO_DATA.platformer;
-    const STORAGE_KEY = "akassh_platformer_v3";
     const reducedMotionQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
 
     function prefersReducedMotion() {
         return !!reducedMotionQuery.matches;
     }
 
-    function defaultProgress() {
-        return {
-            collectedOrbs: [],
-            visitedZones: ["about"],
-            finished: false,
-            bestTimeMs: null,
-            goldTrail: false
-        };
-    }
+    const runtimeZones = LEVEL.zones.map((z, idx) => ({
+        ...z,
+        startY: idx * 500,
+        endY: (idx + 1) * 500,
+        checkpointY: idx * 500 + 180,
+        scrollToY: Math.max(0, idx * 500 - 40)
+    }));
 
-    function loadProgress() {
-        try {
-            const raw = localStorage.getItem(STORAGE_KEY);
-            if (!raw) return defaultProgress();
-            const parsed = JSON.parse(raw);
-            if (!parsed || typeof parsed !== "object") return defaultProgress();
-            return {
-                collectedOrbs: Array.isArray(parsed.collectedOrbs) ? parsed.collectedOrbs.filter((x) => typeof x === "string") : [],
-                visitedZones: Array.isArray(parsed.visitedZones) && parsed.visitedZones.length ? parsed.visitedZones.filter((x) => typeof x === "string") : ["about"],
-                finished: Boolean(parsed.finished),
-                bestTimeMs: typeof parsed.bestTimeMs === "number" && Number.isFinite(parsed.bestTimeMs) && parsed.bestTimeMs > 0 ? parsed.bestTimeMs : null,
-                goldTrail: Boolean(parsed.goldTrail)
-            };
-        } catch {
-            return defaultProgress();
-        }
-    }
-
-    function saveProgress(prog) {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(prog)); } catch {}
-    }
-
-    const runtimePlatforms = LEVEL.platforms.map((p) => ({
+    const runtimePlatforms = LEVEL.platforms.map((p, idx) => ({
         ...p,
-        baseX: p.x,
-        curX: p.x,
-        prevX: p.x
+        baseXPct: p.xPct,
+        baseY: 220 + idx * 180,
+        curXPct: p.xPct,
+        curY: 220 + idx * 180,
+        prevXPct: p.xPct,
+        prevY: 220 + idx * 180
     }));
 
-    const runtimeBounces = (LEVEL.bounceNodes || []).map((b) => ({
-        ...b,
-        cooldown: 0
-    }));
-
-    const runtimeBoosts = (LEVEL.boostPads || []).map((bp) => ({
-        ...bp,
-        cooldown: 0
-    }));
+    let runtimeFuelRings = [];
 
     const state = {
         active: true,
         tabVisible: !document.hidden,
         simTime: 0,
-        viewW: 1280,
-        viewH: 800,
-        groundY: 714,
-        camX: 0,
+        viewW: window.innerWidth || 1440,
+        viewH: window.innerHeight || 900,
+        worldHeight: 3600,
+        startY: 220,
+        floorY: 3420,
+        shaft: { left: 32, width: 320, right: 352 },
+        camY: 0,
+        controlMode: "scroll", // "scroll" (native browser scroll) | "manual" (direct thruster physics)
+        prevScrollFocalY: 220,
+        lastScrollPlat: runtimePlatforms[0] || null,
         currentZoneId: "about",
-        accent: "#39ff14",
+        accent: runtimeZones[0] ? runtimeZones[0].accent : "#39ff14",
         keys: {},
-        touch: { left: false, right: false },
-        wheelImpulse: 0,
-        autoTargetX: null,
-        runStarted: false,
-        timedRunValid: true,
-        runElapsedMs: 0,
-        runFinishedThisSession: false,
-        progress: loadProgress(),
-        // Novel Backend Mechanics State
+        touch: { left: false, right: false, down: false, thrust: false },
+        pointerThrust: false,
+        // Subtle in-shaft backend visuals
         traceSpans: new Set(),
         traceResolved: false,
-        traceResolveFlash: 0,
-        cicdCompressed: 0,       // 0 -> 1 animation progress when crossing -10m CI/CD strip
+        cicdCompressed: 0,
         cicdTriggered: false,
-        idempotentEchoes: [],    // Dual parallel request strokes converging into 1 response
+        idempotentEchoes: [],
+        activeConnector: null,
         player: {
-            x: 200,
-            y: 0,
+            xPct: 0.5,
+            x: 192,
+            y: 220,
             vx: 0,
             vy: 0,
             facing: 1,
             grounded: true,
-            standingPlatform: null,
-            coyote: 0,
-            jumpBuffer: 0,
-            jumpsLeft: 2,
+            standingPlatform: runtimePlatforms[0] || null,
+            fuel: 1.0,
+            thrusting: false,
+            dropTimer: 0,
             dashTimer: 0,
             dashCooldown: 0,
-            turboTimer: 0,
             runPhase: 0,
             squash: 1,
             scarf: []
@@ -114,13 +84,13 @@ window.PlatformerEngine = (function () {
     };
 
     for (let i = 0; i < 9; i++) {
-        state.player.scarf.push({ x: state.player.x - i * 5, y: 32 });
+        state.player.scarf.push({ x: state.player.x, y: state.player.y - 30 - i * 4 });
     }
-    for (let i = 0; i < 65; i++) {
+    for (let i = 0; i < 45; i++) {
         state.stars.push({
-            x: Math.random() * 2800,
-            y: Math.random() * 0.68,
-            size: Math.random() < 0.25 ? 2 : 1.2,
+            xPct: Math.random(),
+            y: Math.random() * 2400,
+            size: Math.random() < 0.2 ? 1.8 : 1.1,
             phase: Math.random() * Math.PI * 2
         });
     }
@@ -128,8 +98,10 @@ window.PlatformerEngine = (function () {
     let canvas = null;
     let ctx = null;
     let worldLayer = null;
-    let worldBlocks = [];
+    let worldSections = [];
+    let resizeObserver = null;
     let lastTime = 0;
+    let geometrySyncedOnce = false;
 
     function hexToRgba(hex, alpha) {
         const h = hex.replace("#", "");
@@ -139,85 +111,160 @@ window.PlatformerEngine = (function () {
         return `rgba(${r},${g},${b},${alpha})`;
     }
 
-    function getRunnerColor() {
-        return state.progress.goldTrail && state.progress.collectedOrbs.length >= LEVEL.orbs.length
-            ? "#facc15"
-            : state.accent;
+    function getZoneAtY(y) {
+        for (const z of runtimeZones) {
+            if (y >= z.startY && y < z.endY) return z;
+        }
+        return runtimeZones[runtimeZones.length - 1];
     }
 
-    function getZoneAtX(x) {
-        for (const z of LEVEL.zones) {
-            if (x >= z.startX && x < z.endX) return z;
+    function getMaxScrollY() {
+        return Math.max(1, state.worldHeight - state.viewH);
+    }
+
+    function getScrollFocalY(scrollY = window.scrollY) {
+        const maxS = getMaxScrollY();
+        const sy = Math.max(0, Math.min(maxS, scrollY));
+        const p = sy / maxS;
+        const viewAnchor = Math.min(320, Math.max(200, state.viewH * 0.34));
+        const baseY = sy + viewAnchor;
+
+        if (p <= 0.06) {
+            const t = p / 0.06;
+            const s = t * t * (3 - 2 * t);
+            return state.startY + (baseY - state.startY) * s;
         }
-        return LEVEL.zones[LEVEL.zones.length - 1];
+        if (p >= 0.94) {
+            const t = (p - 0.94) / 0.06;
+            const s = t * t * (3 - 2 * t);
+            return baseY + (state.floorY - baseY) * s;
+        }
+        return Math.max(state.startY, Math.min(state.floorY, baseY));
+    }
+
+    function platRect(plat) {
+        const s = state.shaft;
+        return {
+            x: s.left + plat.curXPct * s.width,
+            w: plat.wPct * s.width,
+            y: plat.curY
+        };
     }
 
     function clearHeldInputs() {
         state.keys = {};
         state.touch.left = false;
         state.touch.right = false;
-        state.wheelImpulse = 0;
+        state.touch.down = false;
+        state.touch.thrust = false;
+        state.pointerThrust = false;
     }
 
-    function spawnRing(x, y, color, maxR = 40) {
+    function enterManualMode() {
+        if (state.controlMode !== "manual") {
+            state.controlMode = "manual";
+            state.camY = window.scrollY;
+        }
+    }
+
+    function enterScrollMode() {
+        if (state.controlMode !== "scroll") {
+            state.controlMode = "scroll";
+            state.prevScrollFocalY = getScrollFocalY(window.scrollY);
+            state.player.vx = 0;
+            state.player.vy = 0;
+            state.player.thrusting = false;
+        }
+    }
+
+    function spawnRing(x, y, color, maxR = 36) {
         if (prefersReducedMotion()) return;
-        state.rings.push({ x, y, r: 4, maxR, color, life: 0.44, maxLife: 0.44 });
+        state.rings.push({ x, y, r: 4, maxR, color, life: 0.4, maxLife: 0.4 });
     }
 
-    function spawnSparks(x, y, color, count = 12) {
+    function spawnSparks(x, y, color, count = 8) {
         if (prefersReducedMotion()) return;
         for (let i = 0; i < count; i++) {
             const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-            const sp = 60 + Math.random() * 125;
+            const sp = 50 + Math.random() * 105;
             state.sparks.push({
                 x, y,
                 vx: Math.cos(a) * sp,
                 vy: Math.sin(a) * sp,
                 color,
-                life: 0.45 + Math.random() * 0.25,
-                maxLife: 0.7
+                life: 0.38 + Math.random() * 0.2,
+                maxLife: 0.58
             });
         }
     }
 
-    function fireConfetti(opts) {
-        if (prefersReducedMotion() || !window.confetti) return;
-        window.confetti(opts);
-    }
-
-    function markRunStarted() {
-        if (!state.runStarted && !state.runFinishedThisSession) {
-            state.runStarted = true;
-            if (state.player.x > 360) state.timedRunValid = false;
+    function triggerPlatformEffects(plat) {
+        const r = platRect(plat);
+        state.platformFlash.set(plat, 1.0);
+        if (plat.linkId) {
+            state.activeConnector = { y: r.y, x: r.x + r.w, accent: getZoneAtY(r.y).accent };
+            if (window.PortfolioUI) window.PortfolioUI.pulseCard(plat.linkId);
+        }
+        if (plat.cicdTurbo && !state.cicdTriggered) {
+            state.cicdTriggered = true;
+            window.SoundFX.turbo();
+            spawnSparks(r.x + r.w * 0.5, r.y, "#8be9a8", 12);
+        }
+        if (typeof plat.traceSpan === "number") {
+            const had = state.traceSpans.has(plat.traceSpan);
+            state.traceSpans.add(plat.traceSpan);
+            if (!had && state.traceSpans.size === 3 && !state.traceResolved) {
+                state.traceResolved = true;
+                window.SoundFX.trace();
+                spawnRing(r.x + r.w / 2, r.y - 14, "#78dce8", 46);
+            }
         }
     }
 
     function triggerJump() {
-        markRunStarted();
-        state.player.jumpBuffer = 0.12;
+        enterManualMode();
+        const p = state.player;
+        if (p.fuel > 0.04) {
+            p.vy = Math.min(p.vy, -155);
+            p.grounded = false;
+            p.standingPlatform = null;
+            p.squash = 1.18;
+            window.SoundFX.jump();
+            spawnSparks(p.x, p.y + 2, state.accent, 5);
+        }
+    }
+
+    function triggerDrop() {
+        enterManualMode();
+        const p = state.player;
+        if (p.standingPlatform && p.standingPlatform.solid) return;
+        p.dropTimer = 0.28;
+        p.grounded = false;
+        p.standingPlatform = null;
+        p.vy = Math.max(p.vy, 230);
     }
 
     function triggerDash() {
-        markRunStarted();
+        enterManualMode();
         const p = state.player;
         if (p.dashCooldown > 0) return;
-        const isGold = state.progress.goldTrail && state.progress.collectedOrbs.length >= LEVEL.orbs.length;
-        p.dashTimer = 0.17;
-        p.dashCooldown = isGold ? 0.32 : 0.48;
-        p.vx = p.facing * (isGold ? 840 : 740);
-        p.vy = Math.max(p.vy, 48);
+        p.dashTimer = 0.16;
+        p.dashCooldown = 0.44;
+        p.vx = p.facing * 520;
+        p.vy = Math.min(p.vy, -60);
         window.SoundFX.dash();
-        spawnRing(p.x, p.y + 22, getRunnerColor(), 30);
+        spawnRing(p.x, p.y - 22, state.accent, 28);
 
-        // Novel Mechanic #2: Idempotent Retry Echo in Circles.Life / Prior Work zone!
-        if (p.x >= 3650 && p.x <= 4780) {
-            const targetX = p.x + p.facing * 230;
-            const targetY = Math.max(54, p.y + 32);
+        // Idempotent retry echo in Experience zone
+        const workZone = runtimeZones.find((z) => z.id === "work");
+        if (workZone && p.y >= workZone.startY && p.y <= workZone.endY) {
+            const s = state.shaft;
+            const targetX = p.facing > 0 ? s.right - 22 : s.left + 22;
             state.idempotentEchoes.push({
                 startX: p.x,
-                startY: p.y + 28,
+                startY: p.y - 26,
                 targetX,
-                targetY,
+                targetY: p.y - 26,
                 progress: 0,
                 resolved: false,
                 fade: 1.0
@@ -225,220 +272,457 @@ window.PlatformerEngine = (function () {
         }
     }
 
-    function executeJump(p) {
-        if (p.coyote > 0) {
-            p.vy = 565;
-            p.grounded = false;
-            p.standingPlatform = null;
-            p.coyote = 0;
-            p.jumpsLeft = 1;
-            p.squash = 1.24;
-            window.SoundFX.jump();
-            spawnSparks(p.x, p.y, "#ffffff", 6);
-            return true;
-        }
-        if (p.jumpsLeft > 0) {
-            p.vy = 515;
-            p.jumpsLeft--;
-            p.squash = 1.2;
-            window.SoundFX.doubleJump();
-            spawnRing(p.x, p.y + 4, getRunnerColor(), 30);
-            return true;
-        }
-        return false;
-    }
-
-    // Launches a fair, uninterrupted run right from Start toward the first GO platform & orb
     function startFreshRun() {
-        state.player.x = 200;
-        state.player.y = 0;
-        state.player.vx = 0;
-        state.player.vy = 0;
-        state.runStarted = true;
-        state.timedRunValid = true;
-        state.runElapsedMs = 0;
-        state.runFinishedThisSession = false;
-        state.autoTargetX = 640;
+        enterManualMode();
+        const p = state.player;
+        p.dropTimer = 0.34;
+        p.grounded = false;
+        p.standingPlatform = null;
+        p.vy = 260;
+        window.SoundFX.dash();
         if (canvas) canvas.focus({ preventScroll: true });
     }
 
     function warpToZone(zoneId, instant = false) {
-        const z = LEVEL.zones.find((item) => item.id === zoneId);
+        const z = runtimeZones.find((item) => item.id === zoneId);
         if (!z) return;
-        // Any route-bar warp invalidates a timed speedrun so best times stay authentic!
-        if (zoneId !== "about") {
-            state.timedRunValid = false;
-        }
+        enterScrollMode();
+
+        const targetScroll = Math.max(0, Math.min(getMaxScrollY(), z.scrollToY));
+        window.scrollTo({
+            top: targetScroll,
+            behavior: instant || prefersReducedMotion() ? "instant" : "smooth"
+        });
+
         if (instant) {
-            state.player.x = z.checkpointX;
-            state.player.y = 0;
+            const landingPlat = runtimePlatforms.reduce((best, cur) =>
+                Math.abs(cur.baseY - z.checkpointY) < Math.abs(best.baseY - z.checkpointY) ? cur : best
+            , runtimePlatforms[0]);
+            const rect = platRect(landingPlat);
+            state.camY = targetScroll;
+            state.prevScrollFocalY = getScrollFocalY(targetScroll);
+            state.player.x = rect.x + rect.w * 0.5;
+            state.player.xPct = (state.player.x - state.shaft.left) / state.shaft.width;
+            state.player.y = landingPlat.curY;
             state.player.vx = 0;
             state.player.vy = 0;
-            state.player.standingPlatform = null;
-            state.autoTargetX = null;
-            state.camX = Math.max(0, Math.min(LEVEL.worldWidth - state.viewW, z.checkpointX - state.viewW * 0.22));
-            return;
+            state.player.grounded = true;
+            state.player.standingPlatform = landingPlat;
+            state.player.fuel = 1.0;
+            state.player.thrusting = false;
+            state.lastScrollPlat = landingPlat;
+            for (let i = 0; i < state.player.scarf.length; i++) {
+                state.player.scarf[i].x = state.player.x - i * 4;
+                state.player.scarf[i].y = state.player.y - 30;
+            }
+            syncWorldLayer();
+            if (ctx) render();
+        } else {
+            spawnRing(state.player.x, state.player.y - 20, z.accent, 34);
         }
-        if (Math.abs(state.player.x - z.checkpointX) > 2000) {
-            const dir = Math.sign(z.checkpointX - state.player.x);
-            state.player.x = Math.max(60, Math.min(LEVEL.worldWidth - 80, z.checkpointX - dir * 320));
-            state.player.y = 40;
-            state.player.vy = 0;
-            state.player.standingPlatform = null;
-            spawnRing(state.player.x, 40, z.accent, 48);
-        }
-        state.autoTargetX = z.checkpointX;
     }
 
-    // Bring a keyboard-focused link inside the sky world cleanly into view
-    function focusCameraOnX(worldX) {
-        const target = Math.max(0, Math.min(LEVEL.worldWidth - state.viewW, worldX - state.viewW * 0.25));
-        state.camX = target;
-        syncWorldLayer();
+    function focusCameraOnY(worldY) {
+        enterScrollMode();
+        const targetScroll = Math.max(0, Math.min(getMaxScrollY(), worldY - 120));
+        window.scrollTo({ top: targetScroll, behavior: prefersReducedMotion() ? "instant" : "smooth" });
     }
 
-    function toggleGoldTrail() {
-        if (state.progress.collectedOrbs.length < LEVEL.orbs.length) return false;
-        state.progress.goldTrail = !state.progress.goldTrail;
-        saveProgress(state.progress);
-        spawnRing(state.player.x, state.player.y + 22, "#facc15", 50);
-        if (window.PortfolioUI) window.PortfolioUI.updateHUD();
-        return state.progress.goldTrail;
+    // ========================================================================
+    // DYNAMIC DOM-SYNCED SHAFT GEOMETRY (Zero overlap on any viewport!)
+    // ========================================================================
+    function getOffsetTopInWorld(el) {
+        if (!el || !worldLayer) return 0;
+        const elRect = el.getBoundingClientRect();
+        const worldRect = worldLayer.getBoundingClientRect();
+        return Math.round(elRect.top - worldRect.top);
     }
 
-    function resetRun() {
-        try { localStorage.removeItem(STORAGE_KEY); } catch {}
-        clearHeldInputs();
-        state.progress = defaultProgress();
-        state.player.x = 200;
-        state.player.y = 0;
-        state.player.vx = 0;
-        state.player.vy = 0;
-        state.player.facing = 1;
-        state.player.grounded = true;
-        state.player.standingPlatform = null;
-        state.player.coyote = 0;
-        state.player.jumpBuffer = 0;
-        state.player.jumpsLeft = 2;
-        state.player.dashTimer = 0;
-        state.player.dashCooldown = 0;
-        state.player.turboTimer = 0;
-        state.player.squash = 1;
-        for (let i = 0; i < state.player.scarf.length; i++) {
-            state.player.scarf[i].x = 200 - i * 5;
-            state.player.scarf[i].y = 32;
+    function syncGeometryFromDOM() {
+        if (!worldLayer || !state.active) return;
+        const totalH = Math.max(window.innerHeight + 120, Math.round(worldLayer.scrollHeight));
+        state.worldHeight = totalH;
+        state.floorY = Math.max(600, totalH - 130);
+
+        // 1. Measure real section spans for zones
+        for (let i = 0; i < runtimeZones.length; i++) {
+            const z = runtimeZones[i];
+            const sec = worldLayer.querySelector(`.world-section[data-zone-id="${z.id}"]`);
+            if (!sec) continue;
+            const top = getOffsetTopInWorld(sec);
+            z.startY = i === 0 ? 0 : Math.max(0, top - 28);
+            z.scrollToY = i === 0 ? 0 : Math.max(0, top - 88);
+            z.checkpointY = top + Math.min(180, Math.round(sec.offsetHeight * 0.35));
         }
-        state.autoTargetX = null;
-        state.runStarted = false;
-        state.timedRunValid = true;
-        state.runElapsedMs = 0;
-        state.runFinishedThisSession = false;
-        state.currentZoneId = "about";
-        state.accent = LEVEL.zones[0].accent;
-        state.camX = 0;
-        state.rings = [];
-        state.sparks = [];
-        state.afterimages = [];
-        state.platformFlash.clear();
-        state.traceSpans.clear();
-        state.traceResolved = false;
-        state.traceResolveFlash = 0;
-        state.cicdCompressed = 0;
-        state.cicdTriggered = false;
-        state.idempotentEchoes = [];
-        for (const b of runtimeBounces) b.cooldown = 0;
-        for (const bp of runtimeBoosts) bp.cooldown = 0;
-        for (const plat of runtimePlatforms) {
-            plat.curX = plat.baseX;
-            plat.prevX = plat.baseX;
+        for (let i = 0; i < runtimeZones.length; i++) {
+            runtimeZones[i].endY = i < runtimeZones.length - 1 ? runtimeZones[i + 1].startY : totalH;
         }
-        const timerEl = document.getElementById("hud-run-timer");
-        if (timerEl) timerEl.textContent = "0.0s";
-        if (window.PortfolioUI) window.PortfolioUI.updateHUD();
+
+        // 2. Measure every linked card/section so each shaft platform aligns 1:1 with its card
+        let prevY = 120;
+        for (let i = 0; i < runtimePlatforms.length; i++) {
+            const plat = runtimePlatforms[i];
+            let targetY = prevY + 140;
+
+            if (plat.anchorType === "floor") {
+                targetY = state.floorY;
+            } else if (plat.anchorType === "section" && plat.anchorId) {
+                const sec = worldLayer.querySelector(`.world-section[data-zone-id="${plat.anchorId}"]`);
+                if (sec) targetY = getOffsetTopInWorld(sec) + (plat.offsetY || 150);
+            } else if (plat.linkId) {
+                const card = worldLayer.querySelector(`[data-card-id="${plat.linkId}"]`);
+                if (card) {
+                    const top = getOffsetTopInWorld(card);
+                    targetY = top + (plat.offsetY || Math.min(90, Math.round(card.offsetHeight * 0.36)));
+                }
+            }
+
+            if (plat.anchorType !== "floor") {
+                targetY = Math.max(prevY + 96, Math.min(state.floorY - 96, targetY));
+            }
+            plat.baseY = Math.round(targetY);
+            plat.curY = plat.baseY;
+            plat.prevY = plat.baseY;
+            prevY = plat.baseY;
+        }
+
+        runtimePlatforms.sort((a, b) => a.baseY - b.baseY);
+        state.startY = runtimePlatforms[0] ? runtimePlatforms[0].baseY : 220;
+
+        // 3. Auto-place Fuel Refill Rings cleanly in any tall vertical gap between platforms
+        const newRings = [];
+        for (let i = 0; i < runtimePlatforms.length - 1; i++) {
+            const a = runtimePlatforms[i];
+            const b = runtimePlatforms[i + 1];
+            const gap = b.baseY - a.baseY;
+            if (gap >= 175) {
+                const midX = ((a.baseXPct + a.wPct * 0.5) + (b.baseXPct + b.wPct * 0.5)) * 0.5;
+                newRings.push({
+                    xPct: Math.max(0.24, Math.min(0.76, midX)),
+                    y: Math.round((a.baseY + b.baseY) * 0.5),
+                    cooldown: 0
+                });
+            }
+        }
+        runtimeFuelRings = newRings;
+
+        // Place runner on start platform on first sync
+        if (!geometrySyncedOnce) {
+            geometrySyncedOnce = true;
+            const startPlat = runtimePlatforms[0];
+            if (startPlat) {
+                const r = platRect(startPlat);
+                state.player.x = r.x + r.w * 0.5;
+                state.player.y = startPlat.baseY;
+                state.player.standingPlatform = startPlat;
+                state.lastScrollPlat = startPlat;
+                state.prevScrollFocalY = state.startY;
+                for (let i = 0; i < state.player.scarf.length; i++) {
+                    state.player.scarf[i].x = state.player.x;
+                    state.player.scarf[i].y = state.player.y - 30 - i * 4;
+                }
+            }
+        } else {
+            state.player.y = Math.max(state.startY, Math.min(state.floorY, state.player.y));
+        }
     }
 
     function refreshWorldBlocks() {
         worldLayer = document.getElementById("world-layer");
-        worldBlocks = worldLayer ? Array.from(worldLayer.querySelectorAll("[data-world-x]")) : [];
+        worldSections = worldLayer ? Array.from(worldLayer.querySelectorAll(".world-section")) : [];
+        if (resizeObserver) resizeObserver.disconnect();
+        const content = worldLayer ? worldLayer.querySelector(".stage-content") : null;
+        if (content && window.ResizeObserver) {
+            resizeObserver = new ResizeObserver(() => {
+                syncGeometryFromDOM();
+                syncWorldLayer();
+            });
+            resizeObserver.observe(content);
+        }
+        syncGeometryFromDOM();
+        syncWorldLayer();
     }
 
     function syncWorldLayer() {
-        if (!worldLayer) return;
-        worldLayer.style.transform = `translate3d(${-state.camX.toFixed(1)}px, 0, 0)`;
-
-        // Spotlight based on player.x and ACTUAL rendered block widths (responsive-proof!)
-        const px = state.player.x;
+        if (!worldLayer || !worldSections.length) return;
+        const focusY = state.controlMode === "scroll" ? getScrollFocalY(window.scrollY) : state.player.y;
         let closestEl = null;
         let closestDist = Infinity;
 
-        for (const el of worldBlocks) {
-            const bx = parseFloat(el.dataset.worldX) || 0;
-            const bw = el.offsetWidth || parseFloat(el.dataset.worldW) || 680;
-            const distToSpan = px < bx ? bx - px : px > bx + bw ? px - (bx + bw) : 0;
-            if (distToSpan < closestDist) {
-                closestDist = distToSpan;
+        for (const el of worldSections) {
+            const by = getOffsetTopInWorld(el);
+            const bh = el.offsetHeight || 320;
+            const dist = focusY < by ? by - focusY : focusY > by + bh ? focusY - (by + bh) : 0;
+            if (dist < closestDist) {
+                closestDist = dist;
                 closestEl = el;
             }
         }
 
-        for (const el of worldBlocks) {
+        for (const el of worldSections) {
             if (el === closestEl) {
                 el.style.opacity = "1";
-                el.classList.add("is-spotlight");
                 continue;
             }
-            const bx = parseFloat(el.dataset.worldX) || 0;
-            const bw = el.offsetWidth || parseFloat(el.dataset.worldW) || 680;
-            const distToSpan = px < bx ? bx - px : px > bx + bw ? px - (bx + bw) : 0;
-            const fade = Math.max(0.22, Math.min(1, 1 - (distToSpan - 120) / 520));
+            const by = getOffsetTopInWorld(el);
+            const bh = el.offsetHeight || 320;
+            const dist = focusY < by ? by - focusY : focusY > by + bh ? focusY - (by + bh) : 0;
+            const fade = Math.max(0.62, Math.min(1, 1 - (dist - 140) / 520));
             el.style.opacity = fade.toFixed(3);
-            el.classList.toggle("is-spotlight", fade > 0.85);
         }
     }
 
     // ========================================================================
-    // PHYSICS LOOP (Uses paused-safe simulation clock)
+    // HYBRID UPDATE: NATIVE SCROLL FOLLOWER + THRUSTER DESCENT PHYSICS
     // ========================================================================
+    function updateScrollFollower(dt) {
+        const p = state.player;
+        state.camY = window.scrollY;
+
+        const focalY = getScrollFocalY(state.camY);
+        const prevFocal = state.prevScrollFocalY;
+        const lowY = Math.min(prevFocal, focalY);
+        const highY = Math.max(prevFocal, focalY);
+
+        let idxA = 0;
+        for (let i = 0; i < runtimePlatforms.length; i++) {
+            if (runtimePlatforms[i].curY <= focalY) idxA = i;
+            else break;
+        }
+        const platA = runtimePlatforms[idxA];
+        const platB = runtimePlatforms[Math.min(runtimePlatforms.length - 1, idxA + 1)];
+        const rectA = platRect(platA);
+        const rectB = platRect(platB);
+        const cxA = rectA.x + rectA.w * 0.5;
+        const cxB = rectB.x + rectB.w * 0.5;
+
+        let desiredX = cxA;
+        let desiredY = platA.curY;
+        let restingPlat = platA;
+
+        if (platB !== platA && platB.curY > platA.curY) {
+            const span = platB.curY - platA.curY;
+            const t = Math.max(0, Math.min(1, (focalY - platA.curY) / span));
+            if (t <= 0.16) {
+                desiredX = cxA;
+                desiredY = platA.curY;
+                restingPlat = platA;
+            } else if (t >= 0.84) {
+                desiredX = cxB;
+                desiredY = platB.curY;
+                restingPlat = platB;
+            } else {
+                const u = (t - 0.16) / 0.68;
+                const arcLift = prefersReducedMotion() ? 0 : Math.sin(u * Math.PI) * Math.min(36, span * 0.2);
+                desiredX = cxA + (cxB - cxA) * u;
+                desiredY = platA.curY + span * u - arcLift;
+                restingPlat = null;
+            }
+        }
+
+        const prevX = p.x;
+        const prevY = p.y;
+        const followRate = prefersReducedMotion() ? 1 : 1 - Math.exp(-20 * dt);
+        p.x += (desiredX - p.x) * followRate;
+        p.y += (desiredY - p.y) * followRate;
+
+        p.vx = (p.x - prevX) / Math.max(0.008, dt);
+        p.vy = (p.y - prevY) / Math.max(0.008, dt);
+        if (Math.abs(desiredX - p.x) > 3) p.facing = Math.sign(desiredX - p.x);
+
+        p.grounded = Boolean(restingPlat && Math.abs(p.y - restingPlat.curY) < 8);
+        p.standingPlatform = p.grounded ? restingPlat : null;
+        p.fuel = 1.0;
+        p.thrusting = false;
+
+        if (restingPlat && restingPlat !== state.lastScrollPlat) {
+            state.lastScrollPlat = restingPlat;
+            p.squash = 0.84;
+            triggerPlatformEffects(restingPlat);
+        }
+
+        if (highY - lowY > 8) {
+            for (const plat of runtimePlatforms) {
+                if (plat.curY >= lowY && plat.curY <= highY && plat !== state.lastScrollPlat) {
+                    triggerPlatformEffects(plat);
+                }
+            }
+        }
+
+        state.prevScrollFocalY = focalY;
+    }
+
+    function updateManualPhysics(dt) {
+        const p = state.player;
+        const s = state.shaft;
+        const runnerCol = state.accent;
+        const manualX = (state.keys["ArrowRight"] || state.keys["KeyD"] || state.touch.right ? 1 : 0) -
+                        (state.keys["ArrowLeft"] || state.keys["KeyA"] || state.touch.left ? 1 : 0);
+        const holdThrust = Boolean(
+            state.keys["Space"] || state.keys["ArrowUp"] || state.keys["KeyW"] ||
+            state.touch.thrust || state.pointerThrust
+        );
+        const holdDown = Boolean(state.keys["ArrowDown"] || state.keys["KeyS"] || state.touch.down);
+
+        if (manualX !== 0) p.facing = manualX;
+        if (p.dashCooldown > 0) p.dashCooldown -= dt;
+        if (p.dropTimer > 0) p.dropTimer -= dt;
+
+        // Horizontal steering
+        if (p.dashTimer > 0) {
+            p.dashTimer -= dt;
+            if (!prefersReducedMotion()) {
+                state.afterimages.push({ x: p.x, y: p.y, facing: p.facing, life: 0.2, maxLife: 0.2 });
+            }
+        } else {
+            const maxSpeedX = 325;
+            const accel = p.grounded ? 2250 : 1600;
+            const friction = p.grounded ? 1950 : 480;
+            if (manualX !== 0) {
+                p.vx += manualX * accel * dt;
+                if (Math.abs(p.vx) > maxSpeedX) p.vx = Math.sign(p.vx) * maxSpeedX;
+            } else {
+                if (Math.abs(p.vx) <= friction * dt) p.vx = 0;
+                else p.vx -= Math.sign(p.vx) * friction * dt;
+            }
+        }
+
+        // Thruster / Hover Descent
+        p.thrusting = false;
+        if (holdThrust && p.fuel > 0 && p.dashTimer <= 0) {
+            p.thrusting = true;
+            p.grounded = false;
+            p.standingPlatform = null;
+            p.fuel = Math.max(0, p.fuel - dt * 0.48);
+            p.vy -= 1460 * dt;
+            p.vy = Math.max(-390, p.vy);
+
+            if (!prefersReducedMotion() && Math.random() < 0.78) {
+                state.sparks.push({
+                    x: p.x + (Math.random() - 0.5) * 10,
+                    y: p.y + 2,
+                    vx: (Math.random() - 0.5) * 44,
+                    vy: 145 + Math.random() * 140,
+                    color: Math.random() < 0.55 ? runnerCol : "#ffffff",
+                    life: 0.22,
+                    maxLife: 0.22
+                });
+            }
+        } else {
+            const gravity = p.dashTimer > 0 ? 180 : holdDown ? 1340 : 680;
+            const maxFall = holdDown ? 580 : 310;
+            p.vy = Math.min(maxFall, p.vy + gravity * dt);
+        }
+
+        const prevY = p.y;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+
+        // Shaft walls (touching wall gently recharges thruster fuel)
+        const minX = s.left + 14;
+        const maxX = s.right - 14;
+        if (p.x <= minX) {
+            p.x = minX;
+            if (p.vx < 0) p.vx = 0;
+            p.fuel = Math.min(1, p.fuel + dt * 1.4);
+        } else if (p.x >= maxX) {
+            p.x = maxX;
+            if (p.vx > 0) p.vx = 0;
+            p.fuel = Math.min(1, p.fuel + dt * 1.4);
+        }
+
+        if (p.y < 100) { p.y = 100; if (p.vy < 0) p.vy = 0; }
+
+        // Clean one-way platform landing (hold S to glide cleanly past ledges)
+        let landedPlat = null;
+        if (p.vy >= 0 && !holdDown && p.dropTimer <= 0) {
+            for (const plat of runtimePlatforms) {
+                const r = platRect(plat);
+                const withinX = p.x + 10 >= r.x && p.x - 10 <= r.x + r.w;
+                if (withinX && prevY <= r.y + 8 && p.y >= r.y) {
+                    const wasNew = !p.grounded || p.standingPlatform !== plat;
+                    p.y = r.y;
+                    p.vy = 0;
+                    p.grounded = true;
+                    p.fuel = 1.0;
+                    p.standingPlatform = plat;
+                    landedPlat = plat;
+
+                    if (wasNew) {
+                        p.squash = 0.8;
+                        triggerPlatformEffects(plat);
+                    }
+                    break;
+                }
+            }
+        }
+        if (p.y >= state.floorY) {
+            const finishPlat = runtimePlatforms[runtimePlatforms.length - 1] || null;
+            p.y = state.floorY;
+            p.vy = 0;
+            p.grounded = true;
+            p.fuel = 1.0;
+            p.standingPlatform = finishPlat;
+            landedPlat = finishPlat;
+        }
+        if (!landedPlat) {
+            p.standingPlatform = null;
+            p.grounded = false;
+        }
+
+        // Fuel Refill Rings (restore 100% fuel, never bounce upward)
+        for (const ring of runtimeFuelRings) {
+            const rx = s.left + ring.xPct * s.width;
+            if (ring.cooldown <= 0 && Math.hypot(p.x - rx, (p.y - 22) - ring.y) < 32) {
+                ring.cooldown = 0.55;
+                p.fuel = 1.0;
+                window.SoundFX.bounce();
+                spawnRing(rx, ring.y, "#78dce8", 40);
+                spawnSparks(rx, ring.y, "#78dce8", 7);
+            }
+        }
+
+        // Smooth camera follow (never snaps back into scroll mode)
+        const targetCamY = Math.max(0, Math.min(getMaxScrollY(), p.y - state.viewH * 0.42));
+        state.camY += (targetCamY - state.camY) * Math.min(1, dt * 8.5);
+        if (Math.abs(window.scrollY - state.camY) > 0.6) {
+            window.scrollTo({ top: state.camY, behavior: "instant" });
+        }
+    }
+
     function update(dt) {
         state.simTime += dt;
         const p = state.player;
-        const runnerCol = getRunnerColor();
+        const s = state.shaft;
 
-        // Update moving platforms using simTime (zero teleport jumps after pausing!)
+        // Moving platforms
         for (const plat of runtimePlatforms) {
-            plat.prevX = plat.curX;
-            if (plat.moveX && !prefersReducedMotion()) {
-                plat.curX = plat.baseX + Math.sin(state.simTime * (plat.speed || 1.4)) * plat.moveX;
+            plat.prevXPct = plat.curXPct;
+            plat.prevY = plat.curY;
+            if (!prefersReducedMotion()) {
+                if (plat.moveY) plat.curY = plat.baseY + Math.sin(state.simTime * (plat.speed || 1.4)) * plat.moveY;
+                if (plat.moveX) plat.curXPct = plat.baseXPct + Math.sin(state.simTime * (plat.speed || 1.3)) * plat.moveX;
             }
         }
-        if (p.grounded && p.standingPlatform && p.standingPlatform.moveX) {
-            p.x += (p.standingPlatform.curX - p.standingPlatform.prevX);
+        if (state.controlMode === "manual" && p.grounded && p.standingPlatform) {
+            p.x += (p.standingPlatform.curXPct - p.standingPlatform.prevXPct) * s.width;
+            p.y += (p.standingPlatform.curY - p.standingPlatform.prevY);
         }
 
-        for (const b of runtimeBounces) { if (b.cooldown > 0) b.cooldown -= dt; }
-        for (const bp of runtimeBoosts) { if (bp.cooldown > 0) bp.cooldown -= dt; }
-
-        // Smooth CI/CD compression animation
+        for (const b of runtimeFuelRings) { if (b.cooldown > 0) b.cooldown -= dt; }
         if (state.cicdTriggered && state.cicdCompressed < 1) {
             state.cicdCompressed = Math.min(1, state.cicdCompressed + dt * 2.2);
         }
-        if (state.traceResolveFlash > 0) {
-            state.traceResolveFlash = Math.max(0, state.traceResolveFlash - dt * 0.6);
-        }
 
-        // Update Idempotent Retry Echoes
         for (let i = state.idempotentEchoes.length - 1; i >= 0; i--) {
             const echo = state.idempotentEchoes[i];
             if (!echo.resolved) {
-                echo.progress += dt * 2.6;
+                echo.progress += dt * 2.8;
                 if (echo.progress >= 1) {
                     echo.progress = 1;
                     echo.resolved = true;
                     window.SoundFX.trace();
-                    spawnRing(echo.targetX, echo.targetY, "#fb923c", 42);
-                    if (window.PortfolioUI) {
-                        window.PortfolioUI.showOrbPill("200 OK · IDEMPOTENT (DUPLICATE DEDUPED)", true);
-                    }
+                    spawnRing(echo.targetX, echo.targetY, "#8be9a8", 36);
                 }
             } else {
                 echo.fade -= dt * 0.65;
@@ -446,269 +730,40 @@ window.PlatformerEngine = (function () {
             }
         }
 
-        let moveDir = 0;
-        if (state.keys["ArrowRight"] || state.keys["KeyD"] || state.touch.right) moveDir += 1;
-        if (state.keys["ArrowLeft"] || state.keys["KeyA"] || state.touch.left) moveDir -= 1;
-
-        if (moveDir !== 0) {
-            markRunStarted();
-            state.autoTargetX = null;
-        } else if (Math.abs(state.wheelImpulse) > 4) {
-            markRunStarted();
-            state.autoTargetX = null;
-            moveDir = Math.sign(state.wheelImpulse);
-        } else if (state.autoTargetX !== null) {
-            const diff = state.autoTargetX - p.x;
-            if (Math.abs(diff) < 18) {
-                state.autoTargetX = null;
-                p.vx *= 0.45;
-            } else {
-                moveDir = Math.sign(diff);
-            }
-        }
-
-        if (moveDir !== 0) p.facing = moveDir;
-
-        if (p.dashCooldown > 0) p.dashCooldown -= dt;
-        if (p.turboTimer > 0) p.turboTimer -= dt;
-
-        if (p.dashTimer > 0) {
-            p.dashTimer -= dt;
-            if (!prefersReducedMotion()) state.afterimages.push({ x: p.x, y: p.y, facing: p.facing, life: 0.24, maxLife: 0.24 });
-        } else if (p.turboTimer > 0) {
-            if (!prefersReducedMotion()) state.afterimages.push({ x: p.x, y: p.y, facing: p.facing, life: 0.22, maxLife: 0.22 });
+        if (state.controlMode === "scroll") {
+            updateScrollFollower(dt);
         } else {
-            const isGold = state.progress.goldTrail && state.progress.collectedOrbs.length >= LEVEL.orbs.length;
-            const baseMax = isGold ? 490 : 430;
-            const maxSpeed = Math.abs(state.wheelImpulse) > 4 ? Math.min(580, Math.abs(state.wheelImpulse) * 4.0) : baseMax;
-            const accel = p.grounded ? 2600 : 1800;
-            const friction = p.grounded ? 2200 : 650;
-
-            if (moveDir !== 0) {
-                p.vx += moveDir * accel * dt;
-                if (Math.abs(p.vx) > maxSpeed) p.vx = Math.sign(p.vx) * maxSpeed;
-            } else {
-                if (Math.abs(p.vx) <= friction * dt) p.vx = 0;
-                else p.vx -= Math.sign(p.vx) * friction * dt;
-            }
+            updateManualPhysics(dt);
         }
 
-        if (!prefersReducedMotion() && state.progress.goldTrail && state.progress.collectedOrbs.length >= LEVEL.orbs.length && Math.abs(p.vx) > 60 && Math.random() < 0.35) {
-            state.sparks.push({
-                x: p.x - p.facing * 8,
-                y: p.y + 18 + (Math.random() - 0.5) * 16,
-                vx: -p.facing * 30,
-                vy: 15 + Math.random() * 25,
-                color: "#facc15",
-                life: 0.35,
-                maxLife: 0.35
-            });
-        }
-
-        state.wheelImpulse *= Math.pow(0.035, dt);
-        if (Math.abs(state.wheelImpulse) < 1) state.wheelImpulse = 0;
-
-        if (p.grounded) p.coyote = 0.1;
-        else p.coyote = Math.max(0, p.coyote - dt);
-
-        if (p.jumpBuffer > 0) {
-            p.jumpBuffer -= dt;
-            if (executeJump(p)) p.jumpBuffer = 0;
-        }
-
-        const prevY = p.y;
-        const gravity = p.dashTimer > 0 ? 260 : 1400;
-        p.vy -= gravity * dt;
-
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.x = Math.max(40, Math.min(LEVEL.worldWidth - 60, p.x));
-
-        // Platform landing + resonance + Novel Mechanic #1: Distributed Request Trace!
-        let landedPlat = null;
-        if (p.vy <= 0) {
-            for (const plat of runtimePlatforms) {
-                const withinX = p.x + 9 >= plat.curX && p.x - 9 <= plat.curX + plat.w;
-                if (withinX && prevY >= plat.y - 3 && p.y <= plat.y) {
-                    const wasInAir = !p.grounded || p.standingPlatform !== plat;
-                    p.y = plat.y;
-                    p.vy = 0;
-                    p.grounded = true;
-                    p.jumpsLeft = 2;
-                    p.standingPlatform = plat;
-                    landedPlat = plat;
-                    if (wasInAir) {
-                        p.squash = 0.78;
-                        state.platformFlash.set(plat, 1.0);
-                        if (plat.linkId && window.PortfolioUI) {
-                            window.PortfolioUI.pulseCard(plat.linkId);
-                        }
-                        // Distributed Request Trace spans on 02 // Stack platforms
-                        if (typeof plat.traceSpan === "number") {
-                            const had = state.traceSpans.has(plat.traceSpan);
-                            state.traceSpans.add(plat.traceSpan);
-                            if (!had && state.traceSpans.size === 3 && !state.traceResolved) {
-                                state.traceResolved = true;
-                                state.traceResolveFlash = 1.0;
-                                window.SoundFX.trace();
-                                spawnRing(plat.curX + plat.w / 2, plat.y + 20, "#38bdf8", 56);
-                                if (window.PortfolioUI) {
-                                    window.PortfolioUI.showOrbPill("200 OK · TRACE RESOLVED (3/3 SPANS · 18ms)", true);
-                                }
-                            } else if (!had && window.PortfolioUI) {
-                                window.PortfolioUI.showOrbPill(`TRACE SPAN ${state.traceSpans.size}/3 · ${plat.label}`);
-                            }
-                        }
-                    }
-                    break;
-                }
-            }
-        }
-
-        if (!landedPlat) {
-            p.standingPlatform = null;
-            if (p.y <= 0) {
-                if (!p.grounded && p.vy < -180) {
-                    p.squash = 0.76;
-                    spawnSparks(p.x, 2, "rgba(255,255,255,0.65)", 5);
-                }
-                p.y = 0;
-                p.vy = 0;
-                p.grounded = true;
-                p.jumpsLeft = 2;
-            } else {
-                p.grounded = false;
-            }
-        }
-
-        // Spring jump pads
-        for (const pad of LEVEL.jumpPads) {
-            if (Math.abs(p.x - pad.x) < 26 && p.y < 14 && p.vy <= 80) {
-                p.vy = 745;
-                p.grounded = false;
-                p.standingPlatform = null;
-                p.jumpsLeft = 1;
-                p.squash = 1.32;
-                window.SoundFX.spring();
-                spawnRing(pad.x, 8, runnerCol, 44);
-                spawnSparks(pad.x, 10, runnerCol, 12);
-            }
-        }
-
-        // Turbo boost strips + Novel Mechanic #3: CI/CD Time Compression!
-        for (const bp of runtimeBoosts) {
-            if (bp.cooldown <= 0 && p.y < 16 && p.x >= bp.x && p.x <= bp.x + bp.w) {
-                bp.cooldown = 0.75;
-                p.vx = bp.boostVx || 840;
-                p.facing = 1;
-                p.turboTimer = 0.28;
-                p.squash = 0.85;
-                if (bp.label && bp.label.includes("CI/CD")) {
-                    state.cicdTriggered = true;
-                }
-                window.SoundFX.turbo();
-                spawnSparks(p.x, 12, state.accent, 14);
-                if (window.PortfolioUI && bp.toast) {
-                    window.PortfolioUI.showOrbPill(bp.toast, true);
-                }
-            }
-        }
-
-        // Mid-air Aerial Bounce Nodes
-        for (const bn of runtimeBounces) {
-            if (bn.cooldown <= 0 && Math.hypot(p.x - bn.x, (p.y + 22) - bn.y) < 30) {
-                bn.cooldown = 0.45;
-                p.vy = 600;
-                p.jumpsLeft = 1;
-                p.squash = 1.26;
-                window.SoundFX.bounce();
-                spawnRing(bn.x, bn.y, "#38bdf8", 48);
-                spawnSparks(bn.x, bn.y, "#38bdf8", 12);
-            }
-        }
-
-        // Collectible Orbs
-        for (const orb of LEVEL.orbs) {
-            if (state.progress.collectedOrbs.includes(orb.id)) continue;
-            const d = Math.hypot(p.x - orb.x, (p.y + 22) - orb.y);
-            if (d < 34) {
-                state.progress.collectedOrbs.push(orb.id);
-                if (state.progress.collectedOrbs.length === LEVEL.orbs.length) {
-                    state.progress.goldTrail = true;
-                }
-                saveProgress(state.progress);
-                window.SoundFX.orb();
-                spawnRing(orb.x, orb.y, runnerCol, 46);
-                spawnSparks(orb.x, orb.y, runnerCol, 14);
-                if (window.PortfolioUI) {
-                    const isAll = state.progress.collectedOrbs.length === LEVEL.orbs.length;
-                    window.PortfolioUI.showOrbPill(isAll ? "14/14 ALL NODES · GOLD TRAIL UNLOCKED!" : `+${orb.tag}`, isAll);
-                    window.PortfolioUI.updateHUD();
-                }
-                if (state.progress.collectedOrbs.length === LEVEL.orbs.length) {
-                    fireConfetti({ particleCount: 90, spread: 80, origin: { y: 0.65 }, colors: ["#facc15", "#39ff14", "#ffffff"] });
-                }
-            }
-        }
-
-        // Active-time-only Speedrun Timer & Finish Line
-        const finishX = LEVEL.finishX || 11880;
-        if (state.runStarted && !state.runFinishedThisSession) {
-            state.runElapsedMs += dt * 1000;
-            if (p.x >= finishX - 50) {
-                state.runFinishedThisSession = true;
-                if (state.timedRunValid) {
-                    const isNewBest = !state.progress.bestTimeMs || state.runElapsedMs < state.progress.bestTimeMs;
-                    if (isNewBest) state.progress.bestTimeMs = Math.round(state.runElapsedMs);
-                }
-                state.progress.finished = true;
-                saveProgress(state.progress);
-                window.SoundFX.finish();
-                fireConfetti({
-                    particleCount: 100,
-                    spread: 85,
-                    origin: { y: 0.65 },
-                    colors: ["#39ff14", "#38bdf8", "#f472b6", "#facc15", "#ffffff"]
-                });
-                if (window.PortfolioUI) {
-                    const suffix = state.timedRunValid ? `${(state.runElapsedMs / 1000).toFixed(1)}s` : "complete (warped)";
-                    window.PortfolioUI.showOrbPill(`FINISH · ${suffix}`, true);
-                    window.PortfolioUI.updateHUD();
-                }
-            }
-        }
+        p.xPct = Math.max(0.04, Math.min(0.96, (p.x - s.left) / Math.max(1, s.width)));
 
         // Zone tracking
-        const zone = getZoneAtX(p.x);
+        const zoneY = state.controlMode === "scroll" ? getScrollFocalY(window.scrollY) : p.y;
+        const zone = getZoneAtY(zoneY);
         if (zone.id !== state.currentZoneId) {
             state.currentZoneId = zone.id;
             state.accent = zone.accent;
-            if (!state.progress.visitedZones.includes(zone.id)) {
-                state.progress.visitedZones.push(zone.id);
-                saveProgress(state.progress);
-            }
             window.SoundFX.zone();
             if (window.PortfolioUI) window.PortfolioUI.updateHUD();
         }
 
-        if (p.grounded && Math.abs(p.vx) > 15) p.runPhase += dt * (Math.abs(p.vx) * 0.048);
+        // Animations & flowing scarf
+        if (p.grounded && Math.abs(p.vx) > 15) p.runPhase += dt * (Math.abs(p.vx) * 0.05);
         p.squash += (1 - p.squash) * Math.min(1, dt * 14);
 
         p.scarf[0].x = p.x - p.facing * 4;
-        p.scarf[0].y = p.y + 30;
+        p.scarf[0].y = p.y - 30;
         for (let i = 1; i < p.scarf.length; i++) {
             const prev = p.scarf[i - 1];
             const cur = p.scarf[i];
-            const tx = prev.x - p.facing * 6;
-            const ty = prev.y + (prefersReducedMotion() ? 0 : Math.sin(state.simTime * 12 + i * 0.7) * 1.4);
-            cur.x += (tx - cur.x) * Math.min(1, dt * 20);
-            cur.y += (ty - cur.y) * Math.min(1, dt * 18);
+            const tx = prev.x - p.facing * 5;
+            const ty = prev.y - Math.max(-6, Math.min(6, p.vy * 0.012)) + (prefersReducedMotion() ? 0 : Math.sin(state.simTime * 11 + i * 0.7) * 1.1);
+            cur.x += (tx - cur.x) * Math.min(1, dt * 22);
+            cur.y += (ty - cur.y) * Math.min(1, dt * 20);
         }
 
-        const targetCam = p.x - state.viewW * 0.24 + p.facing * 40;
-        const clampedCam = Math.max(0, Math.min(Math.max(0, LEVEL.worldWidth - state.viewW), targetCam));
-        state.camX += (clampedCam - state.camX) * Math.min(1, dt * 6.5);
-
+        // Particles cleanup
         for (let i = state.rings.length - 1; i >= 0; i--) {
             const r = state.rings[i];
             r.life -= dt;
@@ -716,12 +771,12 @@ window.PlatformerEngine = (function () {
             if (r.life <= 0) state.rings.splice(i, 1);
         }
         for (let i = state.sparks.length - 1; i >= 0; i--) {
-            const s = state.sparks[i];
-            s.x += s.vx * dt;
-            s.y += s.vy * dt;
-            s.vy -= 260 * dt;
-            s.life -= dt;
-            if (s.life <= 0) state.sparks.splice(i, 1);
+            const sp = state.sparks[i];
+            sp.x += sp.vx * dt;
+            sp.y += sp.vy * dt;
+            sp.vy += 240 * dt;
+            sp.life -= dt;
+            if (sp.life <= 0) state.sparks.splice(i, 1);
         }
         for (let i = state.afterimages.length - 1; i >= 0; i--) {
             state.afterimages[i].life -= dt;
@@ -733,281 +788,48 @@ window.PlatformerEngine = (function () {
             else state.platformFlash.set(plat, next);
         }
 
-        const timerEl = document.getElementById("hud-run-timer");
-        if (timerEl && state.runStarted) {
-            timerEl.textContent = `${(state.runElapsedMs / 1000).toFixed(1)}s`;
-        }
-
         syncWorldLayer();
     }
 
     // ========================================================================
-    // RENDERER
+    // CENTERED LEFT-SHAFT LINE-ART RENDERER
     // ========================================================================
-    function drawBackdrop(ctx, w, h, groundY, camX, time) {
-        const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
-        bgGrad.addColorStop(0, "#05070b");
-        bgGrad.addColorStop(0.65, "#080c13");
-        bgGrad.addColorStop(1, "#0d131d");
-        ctx.fillStyle = bgGrad;
-        ctx.fillRect(0, 0, w, h);
-
-        const horizonGlow = ctx.createRadialGradient(w * 0.45, groundY, 20, w * 0.45, groundY, w * 0.72);
-        horizonGlow.addColorStop(0, hexToRgba(state.accent, 0.1));
-        horizonGlow.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = horizonGlow;
-        ctx.fillRect(0, 0, w, h);
-
-        for (const st of state.stars) {
-            const sx = ((st.x - camX * 0.06) % (w + 100) + (w + 100)) % (w + 100) - 50;
-            const sy = st.y * groundY;
-            const alpha = prefersReducedMotion() ? 0.25 : 0.15 + 0.35 * (0.5 + 0.5 * Math.sin(time * 1.8 + st.phase));
-            ctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(2)})`;
-            ctx.fillRect(sx, sy, st.size, st.size);
-        }
-
-        const step = 72;
-        const gxOff = -(camX * 0.12) % step;
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.026)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        for (let x = gxOff; x < w; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, groundY); }
-        for (let y = groundY - step; y > 0; y -= step) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
-        ctx.stroke();
-
-        // Melbourne Vector Skyline (0.22x)
-        const segW = 960;
-        const skyOff = -(camX * 0.22) % segW;
-        ctx.save();
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
-        ctx.lineWidth = 1.2;
-        for (let s = skyOff - segW; s < w + segW; s += segW) {
-            ctx.beginPath();
-            ctx.moveTo(s, groundY);
-            ctx.lineTo(s + 70, groundY - 48);
-            ctx.lineTo(s + 130, groundY - 48);
-            ctx.lineTo(s + 130, groundY - 92);
-            ctx.lineTo(s + 185, groundY - 92);
-            ctx.lineTo(s + 185, groundY - 36);
-            ctx.lineTo(s + 260, groundY - 36);
-            ctx.lineTo(s + 286, groundY - 88);
-            ctx.lineTo(s + 294, groundY - 178);
-            ctx.lineTo(s + 302, groundY - 88);
-            ctx.lineTo(s + 328, groundY - 36);
-            ctx.lineTo(s + 400, groundY - 36);
-            ctx.lineTo(s + 400, groundY - 72);
-            ctx.arc(s + 432, groundY - 72, 32, Math.PI, 0);
-            ctx.lineTo(s + 464, groundY - 36);
-            ctx.lineTo(s + 550, groundY - 36);
-            ctx.lineTo(s + 550, groundY - 196);
-            ctx.lineTo(s + 596, groundY - 196);
-            ctx.lineTo(s + 596, groundY - 216);
-            ctx.lineTo(s + 601, groundY - 216);
-            ctx.lineTo(s + 601, groundY - 196);
-            ctx.lineTo(s + 610, groundY - 196);
-            ctx.lineTo(s + 610, groundY - 56);
-            ctx.lineTo(s + 740, groundY - 56);
-            ctx.lineTo(s + 740, groundY - 142);
-            ctx.lineTo(s + 756, groundY - 142);
-            ctx.lineTo(s + 756, groundY - 56);
-            ctx.lineTo(s + 818, groundY - 56);
-            ctx.lineTo(s + 818, groundY - 142);
-            ctx.lineTo(s + 834, groundY - 142);
-            ctx.lineTo(s + 834, groundY - 56);
-            ctx.lineTo(s + segW, groundY);
-            ctx.stroke();
-
-            ctx.strokeStyle = hexToRgba(state.accent, 0.25);
-            ctx.beginPath();
-            ctx.moveTo(s + 550, groundY - 168);
-            ctx.lineTo(s + 610, groundY - 168);
-            ctx.stroke();
-            ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
-        }
-        ctx.restore();
-    }
-
-    function drawRequestTrace(ctx, groundY, camX, w, time) {
-        // Connects POSTGRES (span 0) -> ASYNC QUEUE (span 1) -> AWS · DOCKER (span 2)
-        const spanPlats = runtimePlatforms
-            .filter((p) => typeof p.traceSpan === "number")
-            .sort((a, b) => a.traceSpan - b.traceSpan);
-        if (spanPlats.length < 3) return;
-        if (spanPlats[2].curX + 200 < camX || spanPlats[0].curX - 200 > camX + w) return;
-
-        for (let i = 0; i < spanPlats.length - 1; i++) {
-            const a = spanPlats[i];
-            const b = spanPlats[i + 1];
-            const ax = a.curX + a.w / 2;
-            const ay = groundY - a.y + 6;
-            const bx = b.curX + b.w / 2;
-            const by = groundY - b.y + 6;
-            const active = state.traceSpans.has(i) && state.traceSpans.has(i + 1);
-
-            ctx.save();
-            ctx.strokeStyle = active ? "#38bdf8" : "rgba(56, 189, 248, 0.16)";
-            ctx.lineWidth = active ? 2 : 1;
-            if (!active) ctx.setLineDash([4, 6]);
-            ctx.beginPath();
-            ctx.moveTo(ax, ay);
-            ctx.quadraticCurveTo((ax + bx) / 2, Math.min(ay, by) - 28, bx, by);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            // Traveling request pulse packet along active trace span
-            if (active && !prefersReducedMotion()) {
-                const t = (time * 0.9 + i * 0.4) % 1;
-                const inv = 1 - t;
-                const cx = (ax + bx) / 2;
-                const cy = Math.min(ay, by) - 28;
-                const px = inv * inv * ax + 2 * inv * t * cx + t * t * bx;
-                const py = inv * inv * ay + 2 * inv * t * cy + t * t * by;
-                ctx.fillStyle = "#ffffff";
-                ctx.beginPath();
-                ctx.arc(px, py, 3, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            ctx.restore();
-        }
-
-        if (state.traceResolved) {
-            const last = spanPlats[2];
-            ctx.font = "600 9.5px 'JetBrains Mono', monospace";
-            ctx.fillStyle = "#38bdf8";
-            ctx.textAlign = "center";
-            ctx.fillText("200 OK · TRACE 3/3 (18ms)", last.curX + last.w / 2, groundY - last.y - 14);
-        }
-    }
-
-    function drawCicdCompression(ctx, groundY, camX, w) {
-        const bp = runtimeBoosts.find((b) => b.label && b.label.includes("CI/CD"));
-        if (!bp || bp.x + 260 < camX || bp.x - 100 > camX + w) return;
-
-        // Faint legacy pipeline bar (16m) collapsing down by 10 marked units to 6m!
-        const fullW = 190;
-        const shortW = 72;
-        const curW = fullW - (fullW - shortW) * state.cicdCompressed;
-        const bx = bp.x;
-        const by = groundY - 36;
-
-        ctx.save();
-        // Ghost outline of original 16m pipeline
-        ctx.strokeStyle = "rgba(251, 146, 60, 0.2)";
-        ctx.lineWidth = 1;
-        ctx.setLineDash([3, 4]);
-        ctx.strokeRect(bx, by, fullW, 8);
-        ctx.setLineDash([]);
-
-        // Active collapsing bar
-        ctx.fillStyle = state.cicdTriggered ? "rgba(139, 233, 168, 0.25)" : "rgba(251, 146, 60, 0.22)";
-        ctx.strokeStyle = state.cicdTriggered ? "#8be9a8" : "#fb923c";
-        ctx.lineWidth = 1.4;
-        ctx.fillRect(bx, by, curW, 8);
-        ctx.strokeRect(bx, by, curW, 8);
-
-        // 10-unit tick marks along original span
-        ctx.strokeStyle = "rgba(255,255,255,0.16)";
-        for (let i = 1; i < 10; i++) {
-            const tx = bx + (fullW / 10) * i;
-            ctx.beginPath();
-            ctx.moveTo(tx, by);
-            ctx.lineTo(tx, by + 8);
-            ctx.stroke();
-        }
-
-        ctx.font = "600 9px 'JetBrains Mono', monospace";
-        ctx.fillStyle = state.cicdTriggered ? "#8be9a8" : "rgba(251, 146, 60, 0.8)";
-        ctx.textAlign = "left";
-        ctx.fillText(state.cicdTriggered ? "NODE v18 · 6m (-10m SAVED)" : "NODE v8 · 16m CI/CD", bx, by - 5);
-        ctx.restore();
-    }
-
-    function drawIdempotentEchoes(ctx, groundY) {
-        for (const echo of state.idempotentEchoes) {
-            ctx.save();
-            ctx.globalAlpha = Math.max(0, echo.fade);
-            const sx = echo.startX;
-            const sy = groundY - echo.startY;
-            const tx = echo.targetX;
-            const ty = groundY - echo.targetY;
-            const curX = sx + (tx - sx) * echo.progress;
-            const curY = sy + (ty - sy) * echo.progress;
-            const spread = 14 * (1 - echo.progress);
-
-            // Two parallel request strokes converging cleanly into one service node!
-            ctx.strokeStyle = "#fb923c";
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.moveTo(sx, sy - 10);
-            ctx.lineTo(curX, curY - spread);
-            ctx.moveTo(sx, sy + 10);
-            ctx.lineTo(curX, curY + spread);
-            ctx.stroke();
-
-            // Service node diamond
-            ctx.strokeStyle = echo.resolved ? "#8be9a8" : "#fb923c";
-            ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            ctx.arc(tx, ty, echo.resolved ? 9 : 6, 0, Math.PI * 2);
-            ctx.stroke();
-
-            if (echo.resolved) {
-                ctx.font = "600 9px 'JetBrains Mono', monospace";
-                ctx.fillStyle = "#8be9a8";
-                ctx.textAlign = "center";
-                ctx.fillText("200 OK · DEDUPED", tx, ty - 16);
-            }
-            ctx.restore();
-        }
-    }
-
-    function drawRunner(ctx, x, groundY, yAlt, p, color, alpha = 1) {
-        const baseY = groundY - yAlt;
-        const scaleY = p.squash;
-        const scaleX = 2 - p.squash;
-
+    function drawRunner(ctx, x, y, p, color, alpha = 1) {
         ctx.save();
         ctx.globalAlpha = alpha;
-        ctx.translate(x, baseY);
-        ctx.scale(scaleX, scaleY);
+        ctx.translate(x, y);
+        ctx.scale(2 - p.squash, p.squash);
 
-        const speedRatio = Math.min(1, Math.abs(p.vx) / 380);
-        ctx.rotate(p.facing * speedRatio * 0.16);
-
-        if (yAlt < 130 && alpha === 1) {
-            ctx.fillStyle = hexToRgba(color, 0.22 * (1 - yAlt / 130));
-            ctx.beginPath();
-            ctx.ellipse(0, yAlt + 1, 15 * (1 - yAlt / 170), 3.2, 0, 0, Math.PI * 2);
-            ctx.fill();
-        }
+        const speedRatio = Math.min(1, Math.abs(p.vx) / 310);
+        ctx.rotate(p.facing * speedRatio * 0.14);
 
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
-        const swing = p.grounded ? Math.sin(p.runPhase) * 11 * speedRatio : 6;
-        const kneeLift = p.grounded ? Math.max(0, Math.cos(p.runPhase)) * 5 * speedRatio : 7;
+        const swing = p.grounded ? Math.sin(p.runPhase) * 10 * speedRatio : 5;
+        const kneeLift = p.grounded ? Math.max(0, Math.cos(p.runPhase)) * 5 * speedRatio : 6;
 
-        ctx.strokeStyle = "rgba(255,255,255,0.5)";
+        ctx.strokeStyle = "rgba(255,255,255,0.48)";
         ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.moveTo(0, -18);
+        ctx.moveTo(0, -17);
         ctx.lineTo(-swing * 0.5, -8 - kneeLift * 0.3);
         ctx.lineTo(-swing, 0);
         ctx.stroke();
 
         ctx.strokeStyle = "#ffffff";
         ctx.beginPath();
-        ctx.moveTo(0, -18);
+        ctx.moveTo(0, -17);
         ctx.lineTo(swing * 0.55, -8 - kneeLift);
         ctx.lineTo(swing, 0);
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.moveTo(0, -35);
-        ctx.lineTo(p.facing * 5.5, -25);
-        ctx.lineTo(0, -16);
-        ctx.lineTo(-p.facing * 4.5, -25);
+        ctx.moveTo(0, -34);
+        ctx.lineTo(p.facing * 5.2, -24);
+        ctx.lineTo(0, -15);
+        ctx.lineTo(-p.facing * 4.2, -24);
         ctx.closePath();
-        ctx.fillStyle = "#080b10";
+        ctx.fillStyle = "#080a0f";
         ctx.fill();
         ctx.strokeStyle = color;
         ctx.lineWidth = 2.2;
@@ -1016,22 +838,49 @@ window.PlatformerEngine = (function () {
         ctx.strokeStyle = "rgba(255,255,255,0.85)";
         ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.moveTo(0, -31);
-        ctx.lineTo(-swing * 0.7, -21);
+        ctx.moveTo(0, -30);
+        ctx.lineTo(-swing * 0.7, -20);
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.arc(0, -42, 6.5, 0, Math.PI * 2);
-        ctx.fillStyle = "#06090e";
+        ctx.arc(0, -41, 6.2, 0, Math.PI * 2);
+        ctx.fillStyle = "#080a0f";
         ctx.fill();
         ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 2.1;
+        ctx.lineWidth = 2;
         ctx.stroke();
 
         ctx.fillStyle = color;
         ctx.beginPath();
-        ctx.arc(p.facing * 3.4, -42.5, 1.9, 0, Math.PI * 2);
+        ctx.arc(p.facing * 3.2, -41.5, 1.8, 0, Math.PI * 2);
         ctx.fill();
+
+        if (alpha === 1) {
+            if (p.thrusting) {
+                const fl = prefersReducedMotion() ? 15 : 13 + Math.random() * 14;
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.moveTo(-6, 1);
+                ctx.lineTo(-2.5, 1 + fl);
+                ctx.lineTo(0.5, 1);
+                ctx.moveTo(1.5, 1);
+                ctx.lineTo(4.5, 1 + fl * 0.92);
+                ctx.lineTo(7.5, 1);
+                ctx.fill();
+            }
+            if (p.fuel < 0.99) {
+                ctx.strokeStyle = "rgba(255,255,255,0.16)";
+                ctx.lineWidth = 2.4;
+                ctx.beginPath();
+                ctx.arc(0, -24, 27, -Math.PI * 0.82, -Math.PI * 0.18);
+                ctx.stroke();
+
+                ctx.strokeStyle = p.fuel > 0.25 ? color : "#f87171";
+                ctx.beginPath();
+                ctx.arc(0, -24, 27, -Math.PI * 0.82, -Math.PI * 0.82 + Math.PI * 0.64 * p.fuel);
+                ctx.stroke();
+            }
+        }
 
         ctx.restore();
     }
@@ -1040,274 +889,299 @@ window.PlatformerEngine = (function () {
         const time = state.simTime;
         const w = state.viewW;
         const h = state.viewH;
-        const groundY = state.groundY;
-        const camX = state.camX;
-        const runnerCol = getRunnerColor();
+        const s = state.shaft;
+        const camY = state.camY;
+        const runnerCol = state.accent;
 
-        drawBackdrop(ctx, w, h, groundY, camX, time);
+        // 1. Clean Obsidian Canvas
+        ctx.fillStyle = "#080a0f";
+        ctx.fillRect(0, 0, w, h);
 
-        ctx.save();
-        ctx.translate(-camX, 0);
+        // Subtle ambient accent glow centered around the runner inside the shaft
+        const glowY = Math.max(80, Math.min(h - 80, state.player.y - camY));
+        const glow = ctx.createRadialGradient(s.left + s.width * 0.5, glowY, 16, s.left + s.width * 0.5, glowY, Math.min(540, w * 0.42));
+        glow.addColorStop(0, hexToRgba(state.accent, 0.08));
+        glow.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, w, h);
 
-        // 1. Zone Checkpoints
-        for (const z of LEVEL.zones) {
-            const gx = z.checkpointX;
-            if (gx < camX - 240 || gx > camX + w + 240) continue;
-            const isActive = z.id === state.currentZoneId;
-
-            ctx.strokeStyle = isActive ? hexToRgba(z.accent, 0.5) : "rgba(255,255,255,0.1)";
-            ctx.lineWidth = isActive ? 1.5 : 1;
-            ctx.setLineDash([4, 6]);
-            ctx.beginPath();
-            ctx.moveTo(gx, groundY);
-            ctx.lineTo(gx, groundY - 210);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            ctx.font = "600 10px 'JetBrains Mono', monospace";
-            ctx.textAlign = "center";
-            ctx.fillStyle = isActive ? z.accent : "rgba(255,255,255,0.34)";
-            ctx.fillText(`${z.index} // ${z.label.toUpperCase()}`, gx, groundY + 22);
+        // Subtle stars (low contrast)
+        for (const st of state.stars) {
+            const sx = st.xPct * w;
+            const sy = ((st.y - camY * 0.08) % (h + 80) + (h + 80)) % (h + 80) - 40;
+            const alpha = prefersReducedMotion() ? 0.14 : 0.08 + 0.18 * (0.5 + 0.5 * Math.sin(time * 1.5 + st.phase));
+            ctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(2)})`;
+            ctx.fillRect(sx, sy, st.size, st.size);
         }
 
-        // 2. Finish Flag
-        const fx = LEVEL.finishX || 11880;
-        if (fx > camX - 120 && fx < camX + w + 120) {
-            ctx.strokeStyle = "#f472b6";
-            ctx.lineWidth = 2.2;
-            ctx.beginPath();
-            ctx.moveTo(fx, groundY);
-            ctx.lineTo(fx, groundY - 140);
-            ctx.stroke();
+        // Recessed shaft interior (aligned inside centered stage)
+        ctx.fillStyle = "rgba(12, 16, 24, 0.72)";
+        ctx.fillRect(s.left, 0, s.width, h);
 
-            const wave = prefersReducedMotion() ? 0 : Math.sin(time * 5) * 4;
-            ctx.beginPath();
-            ctx.moveTo(fx, groundY - 140);
-            ctx.lineTo(fx + 48, groundY - 126 + wave);
-            ctx.lineTo(fx, groundY - 110);
-            ctx.closePath();
-            ctx.fillStyle = "rgba(244, 114, 182, 0.22)";
-            ctx.fill();
-            ctx.strokeStyle = "#f472b6";
-            ctx.lineWidth = 1.6;
-            ctx.stroke();
-
-            ctx.font = "600 9.5px 'JetBrains Mono', monospace";
-            ctx.fillStyle = "#f472b6";
-            ctx.textAlign = "center";
-            ctx.fillText("FINISH", fx, groundY - 150);
-        }
-
-        // 3. Ground Track + Ruler Ticks
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(Math.max(0, camX - 50), groundY);
-        ctx.lineTo(Math.min(LEVEL.worldWidth, camX + w + 50), groundY);
-        ctx.stroke();
-
-        const curZ = getZoneAtX(state.player.x);
-        ctx.strokeStyle = curZ.accent;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(curZ.startX, groundY);
-        ctx.lineTo(curZ.endX, groundY);
-        ctx.stroke();
-
-        const firstTick = Math.floor(camX / 60) * 60;
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
+        // Subtle shaft internal grid
+        const step = 64;
+        const gyOff = -(camY * 0.25) % step;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.025)";
         ctx.lineWidth = 1;
         ctx.beginPath();
-        for (let tx = firstTick; tx < camX + w + 60; tx += 60) {
-            if (tx < 0 || tx > LEVEL.worldWidth) continue;
-            const len = tx % 300 === 0 ? 10 : 5;
-            ctx.moveTo(tx, groundY);
-            ctx.lineTo(tx, groundY + len);
+        for (let x = s.left + step; x < s.right; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+        for (let y = gyOff; y < h; y += step) { ctx.moveTo(s.left, y); ctx.lineTo(s.right, y); }
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(0, -camY);
+
+        // 2. Shaft Side Rails + Active Zone Highlight
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(s.left, 0);
+        ctx.lineTo(s.left, state.worldHeight);
+        ctx.moveTo(s.right, 0);
+        ctx.lineTo(s.right, state.worldHeight);
+        ctx.stroke();
+
+        const curZ = getZoneAtY(state.player.y);
+        ctx.strokeStyle = hexToRgba(curZ.accent, 0.85);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(s.left, curZ.startY);
+        ctx.lineTo(s.left, curZ.endY);
+        ctx.moveTo(s.right, curZ.startY);
+        ctx.lineTo(s.right, curZ.endY);
+        ctx.stroke();
+
+        // Depth ticks
+        const firstTick = Math.floor(camY / 60) * 60;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let ty = firstTick; ty < camY + h + 60; ty += 60) {
+            if (ty < 0 || ty > state.worldHeight) continue;
+            const len = ty % 300 === 0 ? 8 : 4;
+            ctx.moveTo(s.left - len, ty);
+            ctx.lineTo(s.left, ty);
+            ctx.moveTo(s.right, ty);
+            ctx.lineTo(s.right + len, ty);
         }
         ctx.stroke();
 
-        // Novel Visuals: Distributed Request Trace + CI/CD Compression + Idempotent Echoes
-        drawRequestTrace(ctx, groundY, camX, w, time);
-        drawCicdCompression(ctx, groundY, camX, w);
-        drawIdempotentEchoes(ctx, groundY);
-
-        // 4. Turbo Boost Strips
-        for (const bp of runtimeBoosts) {
-            if (bp.x + bp.w < camX - 40 || bp.x > camX + w + 40) continue;
-            const zColor = getZoneAtX(bp.x).accent;
-            ctx.fillStyle = hexToRgba(zColor, 0.14);
-            ctx.fillRect(bp.x, groundY - 6, bp.w, 6);
-
-            const shift = prefersReducedMotion() ? 0 : (time * 55) % 18;
-            ctx.strokeStyle = zColor;
-            ctx.lineWidth = 1.6;
-            for (let cx = bp.x + 10 + shift; cx < bp.x + bp.w - 8; cx += 18) {
-                ctx.beginPath();
-                ctx.moveTo(cx - 4, groundY - 12);
-                ctx.lineTo(cx + 2, groundY - 8);
-                ctx.lineTo(cx - 4, groundY - 4);
-                ctx.stroke();
-            }
-            ctx.font = "600 9px 'JetBrains Mono', monospace";
-            ctx.fillStyle = zColor;
-            ctx.textAlign = "center";
-            ctx.fillText(bp.label, bp.x + bp.w / 2, groundY + 18);
-        }
-
-        // 5. Static & Moving Platforms
-        for (const plat of runtimePlatforms) {
-            if (plat.curX + plat.w < camX - 60 || plat.curX > camX + w + 60) continue;
-            const py = groundY - plat.y;
-            const flash = state.platformFlash.get(plat) || 0;
-            const zColor = getZoneAtX(plat.curX).accent;
-
-            if (plat.moveX) {
-                ctx.strokeStyle = hexToRgba(zColor, 0.16);
+        // Zone horizontal hairlines inside shaft
+        for (const z of runtimeZones) {
+            if (z.startY < camY - 120 || z.startY > camY + h + 120) continue;
+            if (z.startY > 10) {
+                const isActive = z.id === state.currentZoneId;
+                ctx.strokeStyle = isActive ? hexToRgba(z.accent, 0.35) : "rgba(255,255,255,0.06)";
                 ctx.lineWidth = 1;
-                ctx.setLineDash([4, 4]);
+                ctx.setLineDash([4, 6]);
                 ctx.beginPath();
-                ctx.moveTo(plat.baseX - plat.moveX, py + 6);
-                ctx.lineTo(plat.baseX + plat.moveX + plat.w, py + 6);
+                ctx.moveTo(s.left, z.startY);
+                ctx.lineTo(s.right, z.startY);
                 ctx.stroke();
                 ctx.setLineDash([]);
-            } else {
-                ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
-                ctx.lineWidth = 1;
-                ctx.setLineDash([3, 5]);
-                ctx.beginPath();
-                ctx.moveTo(plat.curX + 14, py + 12);
-                ctx.lineTo(plat.curX + 14, groundY);
-                ctx.moveTo(plat.curX + plat.w - 14, py + 12);
-                ctx.lineTo(plat.curX + plat.w - 14, groundY);
-                ctx.stroke();
-                ctx.setLineDash([]);
-            }
 
-            const traceLit = typeof plat.traceSpan === "number" && state.traceSpans.has(plat.traceSpan);
-            ctx.fillStyle = flash > 0 ? hexToRgba(zColor, 0.25 * flash) : traceLit ? hexToRgba(zColor, 0.12) : "rgba(12, 18, 28, 0.85)";
-            ctx.strokeStyle = flash > 0 || traceLit ? zColor : "rgba(255, 255, 255, 0.34)";
-            ctx.lineWidth = flash > 0 || traceLit ? 2 : 1.4;
-            ctx.beginPath();
-            ctx.roundRect(plat.curX, py, plat.w, 12, 6);
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.strokeStyle = hexToRgba(zColor, 0.88);
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(plat.curX + 8, py + 1);
-            ctx.lineTo(plat.curX + plat.w - 8, py + 1);
-            ctx.stroke();
-
-            if (plat.label) {
                 ctx.font = "500 9.5px 'JetBrains Mono', monospace";
-                ctx.fillStyle = flash > 0 || traceLit ? "#ffffff" : "rgba(255, 255, 255, 0.52)";
-                ctx.textAlign = "center";
-                ctx.fillText(plat.label, plat.curX + plat.w / 2, py + 24);
+                ctx.fillStyle = isActive ? z.accent : "rgba(255,255,255,0.32)";
+                ctx.textAlign = "left";
+                ctx.fillText(z.label.toUpperCase(), s.left + 10, z.startY + 15);
             }
         }
 
-        // 6. Spring Jump Pads
-        for (const pad of LEVEL.jumpPads) {
-            if (pad.x < camX - 40 || pad.x > camX + w + 40) continue;
-            const pulse = prefersReducedMotion() ? 0 : Math.sin(time * 5) * 3;
-            const zColor = getZoneAtX(pad.x).accent;
-            ctx.strokeStyle = zColor;
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(pad.x - 16, groundY - 2);
-            ctx.lineTo(pad.x + 16, groundY - 2);
-            ctx.stroke();
-
-            for (let c = 0; c < 2; c++) {
-                const cy = groundY - 9 - c * 7 - pulse * 0.6;
-                ctx.strokeStyle = hexToRgba(zColor, 0.85 - c * 0.3);
-                ctx.lineWidth = 1.6;
-                ctx.beginPath();
-                ctx.moveTo(pad.x - 8, cy + 4);
-                ctx.lineTo(pad.x, cy);
-                ctx.lineTo(pad.x + 8, cy + 4);
-                ctx.stroke();
-            }
-        }
-
-        // 7. Aerial Bounce Nodes
-        for (const bn of runtimeBounces) {
-            if (bn.x < camX - 50 || bn.x > camX + w + 50) continue;
-            const by = groundY - bn.y + (prefersReducedMotion() ? 0 : Math.sin(time * 3 + bn.x) * 4);
-            const active = bn.cooldown <= 0;
-            ctx.strokeStyle = active ? "rgba(56, 189, 248, 0.9)" : "rgba(255,255,255,0.2)";
-            ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            ctx.arc(bn.x, by, active ? 13 : 9, 0, Math.PI * 2);
-            ctx.stroke();
-            if (active) {
-                ctx.fillStyle = "rgba(56, 189, 248, 0.16)";
-                ctx.fill();
-                ctx.beginPath();
-                ctx.moveTo(bn.x - 4, by + 2);
-                ctx.lineTo(bn.x, by - 3);
-                ctx.lineTo(bn.x + 4, by + 2);
-                ctx.stroke();
-            }
-        }
-
-        // 8. Collectible Diamond Orbs
-        for (const orb of LEVEL.orbs) {
-            if (state.progress.collectedOrbs.includes(orb.id)) continue;
-            if (orb.x < camX - 50 || orb.x > camX + w + 50) continue;
-            const oy = groundY - orb.y + (prefersReducedMotion() ? 0 : Math.sin(time * 3.5 + orb.x * 0.02) * 5);
-            const zColor = getZoneAtX(orb.x).accent;
-
-            const pr = 13 + (prefersReducedMotion() ? 0 : Math.sin(time * 4 + orb.x) * 3);
-            ctx.strokeStyle = hexToRgba(zColor, 0.34);
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.arc(orb.x, oy, pr, 0, Math.PI * 2);
-            ctx.stroke();
-
+        // 3. Active Rightward Connector Line (Left Shaft -> Right Portfolio Content)
+        if (state.activeConnector && state.activeConnector.y > camY - 100 && state.activeConnector.y < camY + h + 100) {
+            const ac = state.activeConnector;
             ctx.save();
-            ctx.translate(orb.x, oy);
-            ctx.rotate(prefersReducedMotion() ? Math.PI / 4 : time * 1.4 + orb.x * 0.01);
-            ctx.fillStyle = hexToRgba(zColor, 0.24);
-            ctx.strokeStyle = zColor;
-            ctx.lineWidth = 1.8;
-            ctx.fillRect(-6, -6, 12, 12);
-            ctx.strokeRect(-6, -6, 12, 12);
+            ctx.strokeStyle = hexToRgba(ac.accent, 0.45);
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([3, 5]);
+            ctx.beginPath();
+            ctx.moveTo(ac.x, ac.y + 5);
+            ctx.lineTo(s.right + 28, ac.y + 5);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = ac.accent;
+            ctx.beginPath();
+            ctx.arc(s.right + 28, ac.y + 5, 3, 0, Math.PI * 2);
+            ctx.fill();
             ctx.restore();
         }
 
-        // 9. Flowing Scarf Trail
+        // 4. Vertical Distributed Request Trace (Stack zone)
+        const spanPlats = runtimePlatforms
+            .filter((pl) => typeof pl.traceSpan === "number")
+            .sort((a, b) => a.traceSpan - b.traceSpan);
+        if (spanPlats.length === 3 && spanPlats[2].curY + 120 > camY && spanPlats[0].curY - 120 < camY + h) {
+            for (let i = 0; i < 2; i++) {
+                const ra = platRect(spanPlats[i]);
+                const rb = platRect(spanPlats[i + 1]);
+                const ax = ra.x + ra.w * 0.5, ay = ra.y + 6;
+                const bx = rb.x + rb.w * 0.5, by = rb.y + 6;
+                const lit = state.traceSpans.has(i) && state.traceSpans.has(i + 1);
+                ctx.strokeStyle = lit ? "#78dce8" : "rgba(120, 220, 232, 0.18)";
+                ctx.lineWidth = lit ? 1.8 : 1;
+                if (!lit) ctx.setLineDash([4, 6]);
+                ctx.beginPath();
+                ctx.moveTo(ax, ay);
+                ctx.bezierCurveTo(ax, (ay + by) * 0.5, bx, (ay + by) * 0.5, bx, by);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                if (lit && !prefersReducedMotion()) {
+                    const t = (time * 0.9 + i * 0.4) % 1;
+                    ctx.fillStyle = "#ffffff";
+                    ctx.beginPath();
+                    ctx.arc(ax + (bx - ax) * t, ay + (by - ay) * t, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            if (state.traceResolved) {
+                const rl = platRect(spanPlats[2]);
+                ctx.font = "500 8.5px 'JetBrains Mono', monospace";
+                ctx.fillStyle = "#78dce8";
+                ctx.textAlign = "center";
+                ctx.fillText("200 OK · TRACE 3/3", rl.x + rl.w * 0.5, rl.y - 10);
+            }
+        }
+
+        // 5. CI/CD Time Compression Bar (Circles.Life ledge)
+        const cicdPlat = runtimePlatforms.find((pl) => pl.cicdTurbo);
+        if (cicdPlat && cicdPlat.curY > camY - 120 && cicdPlat.curY < camY + h + 120) {
+            const cr = platRect(cicdPlat);
+            const fullW = cr.w;
+            const shortW = fullW * 0.38;
+            const curW = fullW - (fullW - shortW) * state.cicdCompressed;
+            const by = cr.y - 22;
+            ctx.strokeStyle = "rgba(251, 146, 60, 0.24)";
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 3]);
+            ctx.strokeRect(cr.x, by, fullW, 6);
+            ctx.setLineDash([]);
+            ctx.fillStyle = state.cicdTriggered ? "rgba(139, 233, 168, 0.28)" : "rgba(251, 146, 60, 0.24)";
+            ctx.strokeStyle = state.cicdTriggered ? "#8be9a8" : "#fb923c";
+            ctx.fillRect(cr.x, by, curW, 6);
+            ctx.strokeRect(cr.x, by, curW, 6);
+            ctx.font = "500 8.5px 'JetBrains Mono', monospace";
+            ctx.fillStyle = state.cicdTriggered ? "#8be9a8" : "#fb923c";
+            ctx.textAlign = "left";
+            ctx.fillText(state.cicdTriggered ? "NODE v18 · -10m CI/CD" : "NODE v8 -> v18", cr.x, by - 4);
+        }
+
+        // 6. Idempotent Retry Echoes
+        for (const echo of state.idempotentEchoes) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, echo.fade);
+            const curX = echo.startX + (echo.targetX - echo.startX) * echo.progress;
+            const spread = 12 * (1 - echo.progress);
+            ctx.strokeStyle = "#fb923c";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(echo.startX, echo.startY - 8);
+            ctx.lineTo(curX, echo.targetY - spread);
+            ctx.moveTo(echo.startX, echo.startY + 8);
+            ctx.lineTo(curX, echo.targetY + spread);
+            ctx.stroke();
+            ctx.strokeStyle = echo.resolved ? "#8be9a8" : "#fb923c";
+            ctx.beginPath();
+            ctx.arc(echo.targetX, echo.targetY, echo.resolved ? 7 : 4.5, 0, Math.PI * 2);
+            ctx.stroke();
+            if (echo.resolved) {
+                ctx.font = "500 8.5px 'JetBrains Mono', monospace";
+                ctx.fillStyle = "#8be9a8";
+                ctx.textAlign = "center";
+                ctx.fillText("200 OK · DEDUPED", echo.targetX, echo.targetY - 12);
+            }
+            ctx.restore();
+        }
+
+        // 7. Platforms inside Vertical Shaft
+        for (const plat of runtimePlatforms) {
+            const r = platRect(plat);
+            if (r.y < camY - 60 || r.y > camY + h + 60) continue;
+            const flash = state.platformFlash.get(plat) || 0;
+            const zColor = getZoneAtY(r.y).accent;
+            const traceLit = typeof plat.traceSpan === "number" && state.traceSpans.has(plat.traceSpan);
+
+            if (plat.moveY) {
+                ctx.strokeStyle = hexToRgba(zColor, 0.14);
+                ctx.lineWidth = 1;
+                ctx.setLineDash([3, 4]);
+                ctx.beginPath();
+                ctx.moveTo(r.x + r.w / 2, plat.baseY - plat.moveY);
+                ctx.lineTo(r.x + r.w / 2, plat.baseY + plat.moveY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            ctx.fillStyle = flash > 0 ? hexToRgba(zColor, 0.22 * flash) : traceLit ? hexToRgba(zColor, 0.1) : "rgba(14, 19, 29, 0.92)";
+            ctx.strokeStyle = flash > 0 || traceLit ? zColor : "rgba(255, 255, 255, 0.26)";
+            ctx.lineWidth = flash > 0 || traceLit ? 1.8 : 1.2;
+            ctx.beginPath();
+            ctx.roundRect(r.x, r.y, r.w, 10, 5);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = hexToRgba(zColor, 0.8);
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(r.x + 7, r.y + 1);
+            ctx.lineTo(r.x + r.w - 7, r.y + 1);
+            ctx.stroke();
+
+            if (plat.label) {
+                ctx.font = "500 9px 'JetBrains Mono', monospace";
+                ctx.fillStyle = flash > 0 || traceLit ? "#ffffff" : "rgba(255, 255, 255, 0.5)";
+                ctx.textAlign = "center";
+                ctx.fillText(plat.label, r.x + r.w / 2, r.y + 22);
+            }
+        }
+
+        // 8. Aerial Thruster Fuel Refill Rings
+        for (const ring of runtimeFuelRings) {
+            if (ring.y < camY - 50 || ring.y > camY + h + 50) continue;
+            const rx = s.left + ring.xPct * s.width;
+            const ry = ring.y + (prefersReducedMotion() ? 0 : Math.sin(time * 3 + ring.y) * 3);
+            const active = ring.cooldown <= 0;
+            ctx.save();
+            ctx.strokeStyle = active ? "rgba(120, 220, 232, 0.65)" : "rgba(255,255,255,0.16)";
+            ctx.lineWidth = active ? 1.5 : 1;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.ellipse(rx, ry, active ? 20 : 15, active ? 7 : 5, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            if (active) {
+                ctx.fillStyle = "rgba(120, 220, 232, 0.1)";
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        // 9. Flowing Scarf, Afterimages & Runner
         const sc = state.player.scarf;
         ctx.strokeStyle = runnerCol;
-        ctx.lineWidth = state.progress.goldTrail && state.progress.collectedOrbs.length >= LEVEL.orbs.length ? 3 : 2.4;
+        ctx.lineWidth = 2.2;
         ctx.lineCap = "round";
         ctx.beginPath();
-        ctx.moveTo(sc[0].x, groundY - sc[0].y);
-        for (let i = 1; i < sc.length; i++) ctx.lineTo(sc[i].x, groundY - sc[i].y);
+        ctx.moveTo(sc[0].x, sc[0].y);
+        for (let i = 1; i < sc.length; i++) ctx.lineTo(sc[i].x, sc[i].y);
         ctx.stroke();
 
-        // 10. Dash/Turbo Afterimages
         for (const img of state.afterimages) {
-            const a = (img.life / img.maxLife) * 0.35;
-            drawRunner(ctx, img.x, groundY, img.y, { ...state.player, facing: img.facing, squash: 1 }, runnerCol, a);
+            drawRunner(ctx, img.x, img.y, { ...state.player, facing: img.facing, squash: 1 }, runnerCol, (img.life / img.maxLife) * 0.32);
         }
+        drawRunner(ctx, state.player.x, state.player.y, state.player, runnerCol, 1);
 
-        // 11. Vector Runner
-        drawRunner(ctx, state.player.x, groundY, state.player.y, state.player, runnerCol, 1);
-
-        // 12. Shockwaves & Sparks
+        // 10. Rings & Sparks
         for (const r of state.rings) {
             ctx.strokeStyle = hexToRgba(r.color, Math.max(0, r.life / r.maxLife));
-            ctx.lineWidth = 1.6;
+            ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.arc(r.x, groundY - r.y, r.r, 0, Math.PI * 2);
+            ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
             ctx.stroke();
         }
-        for (const s of state.sparks) {
-            ctx.fillStyle = s.color;
-            ctx.globalAlpha = Math.max(0, s.life / s.maxLife);
-            ctx.fillRect(s.x - 1.5, groundY - s.y - 1.5, 3, 3);
+        for (const sp of state.sparks) {
+            ctx.fillStyle = sp.color;
+            ctx.globalAlpha = Math.max(0, sp.life / sp.maxLife);
+            ctx.fillRect(sp.x - 1.5, sp.y - 1.5, 3, 3);
         }
         ctx.globalAlpha = 1;
 
@@ -1321,15 +1195,47 @@ window.PlatformerEngine = (function () {
         if (rect.width <= 0 || rect.height <= 0) return;
         state.viewW = rect.width;
         state.viewH = rect.height;
-        state.groundY = Math.round(rect.height - Math.min(86, Math.max(54, rect.height * 0.14)));
+
+        const isCompact = rect.width < 820;
+        const stageMax = 1400;
+        const pad = isCompact ? 12 : Math.round(Math.max(16, Math.min(32, rect.width * 0.025)));
+        const stageW = Math.min(stageMax, rect.width - pad * 2);
+        const stageLeft = isCompact ? 12 : Math.round((rect.width - stageW) / 2);
+        const shaftW = isCompact
+            ? Math.max(116, Math.round(rect.width * 0.26))
+            : Math.round(Math.min(340, Math.max(250, stageW * 0.24)));
+        const gap = isCompact ? 14 : Math.round(Math.max(28, Math.min(56, stageW * 0.036)));
+        const contentLeft = stageLeft + shaftW + gap;
+        const contentW = Math.max(220, stageLeft + stageW - contentLeft);
+
+        // Lock CSS custom properties directly to the exact canvas stage metrics
+        const root = document.documentElement.style;
+        root.setProperty("--stage-pad", `${pad}px`);
+        root.setProperty("--stage-left", `${stageLeft}px`);
+        root.setProperty("--shaft-w", `${shaftW}px`);
+        root.setProperty("--stage-gap", `${gap}px`);
+        root.setProperty("--content-left", `${contentLeft}px`);
+        root.setProperty("--content-w", `${contentW}px`);
+
+        state.shaft = {
+            left: stageLeft,
+            width: shaftW,
+            right: stageLeft + shaftW
+        };
+        state.player.x = state.shaft.left + state.player.xPct * state.shaft.width;
+
         canvas.width = Math.floor(rect.width * dpr);
         canvas.height = Math.floor(rect.height * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        syncGeometryFromDOM();
+        if (state.controlMode === "scroll") state.camY = window.scrollY;
         syncWorldLayer();
+        if (state.active) render();
     }
 
     function loop(ts) {
-        const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0.016);
+        const dt = Math.max(0, Math.min(0.05, (ts - lastTime) / 1000 || 0.016));
         lastTime = ts;
         if (state.active && state.tabVisible && canvas) {
             update(dt);
@@ -1360,70 +1266,79 @@ window.PlatformerEngine = (function () {
         });
 
         window.addEventListener("keydown", (e) => {
-            // Safe Alt+P shortcut instead of hijacking Tab!
             if (e.altKey && e.code === "KeyP") {
                 e.preventDefault();
                 if (window.PortfolioUI) window.PortfolioUI.toggleMode();
                 return;
             }
             if (!state.active) return;
-            // Don't hijack Space/Arrows when a button, link, or dialog has keyboard focus!
             if (isInteractiveTarget(e.target)) return;
 
-            if (["ArrowLeft", "ArrowRight", "ArrowUp", "Space"].includes(e.code)) {
+            const isMoveKey = ["ArrowLeft", "ArrowRight", "KeyA", "KeyD"].includes(e.code);
+            const isActionKey = ["Space", "ArrowUp", "KeyW", "ArrowDown", "KeyS", "ShiftLeft", "ShiftRight"].includes(e.code);
+
+            if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(e.code)) {
                 e.preventDefault();
             }
+            if (isMoveKey) enterManualMode();
             if (!state.keys[e.code]) {
                 if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") triggerJump();
+                else if (e.code === "ArrowDown" || e.code === "KeyS") triggerDrop();
                 else if (e.code === "ShiftLeft" || e.code === "ShiftRight") triggerDash();
             }
-            state.keys[e.code] = true;
+            if (isMoveKey || isActionKey) state.keys[e.code] = true;
         });
 
         window.addEventListener("keyup", (e) => {
             state.keys[e.code] = false;
         });
 
-        // Wheel glides runner EXCEPT over scrollable UI (#route-bar, #run-popover, scrollable .world-block)
-        const viewEl = document.getElementById("platformer-view");
-        if (viewEl) {
-            viewEl.addEventListener("wheel", (e) => {
-                if (!state.active) return;
-                if (e.target && e.target.closest("#route-bar, #run-popover")) return;
-                const block = e.target && e.target.closest(".world-block");
-                if (block && block.scrollHeight > block.clientHeight + 2) return;
+        // Native scroll handoff (passive, never fights manual thruster play)
+        window.addEventListener("wheel", () => {
+            if (!state.active) return;
+            enterScrollMode();
+        }, { passive: true });
 
-                e.preventDefault();
-                let rawDelta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-                if (e.deltaMode === 1) rawDelta *= 24;
-                else if (e.deltaMode === 2) rawDelta *= 240;
-                state.wheelImpulse = Math.max(-160, Math.min(160, state.wheelImpulse + rawDelta * 0.95));
-            }, { passive: false });
-        }
+        window.addEventListener("touchmove", (e) => {
+            if (!state.active) return;
+            if (e.target && e.target.closest && e.target.closest("#touch-controls")) return;
+            enterScrollMode();
+        }, { passive: true });
 
+        // Clicking or holding inside the left shaft hovers or drops cleanly
         canvas.addEventListener("pointerdown", (e) => {
             if (!state.active) return;
-            canvas.focus({ preventScroll: true });
-            markRunStarted();
             const rect = canvas.getBoundingClientRect();
             const cx = e.clientX - rect.left;
             const cy = e.clientY - rect.top;
-            if (cy < state.groundY - 140) triggerJump();
-            state.autoTargetX = Math.max(40, Math.min(LEVEL.worldWidth - 60, cx + state.camX));
+            if (cx >= state.shaft.left - 16 && cx <= state.shaft.right + 16) {
+                canvas.focus({ preventScroll: true });
+                const worldY = cy + state.camY;
+                if (worldY < state.player.y - 20) {
+                    triggerJump();
+                    state.pointerThrust = true;
+                } else {
+                    triggerDrop();
+                }
+            }
         });
+        window.addEventListener("pointerup", () => { state.pointerThrust = false; });
+        window.addEventListener("pointercancel", () => { state.pointerThrust = false; });
 
         document.querySelectorAll("[data-ctrl]").forEach((btn) => {
             const c = btn.dataset.ctrl;
             btn.addEventListener("pointerdown", (e) => {
                 e.preventDefault();
-                if (c === "jump") triggerJump();
+                enterManualMode();
+                if (c === "jump") { triggerJump(); state.touch.thrust = true; }
                 else if (c === "dash") triggerDash();
-                else {
-                    markRunStarted();
-                    state.touch[c] = true;
-                }
+                else if (c === "down") { triggerDrop(); state.touch.down = true; }
+                else state.touch[c] = true;
             });
-            const release = () => { if (c === "left" || c === "right") state.touch[c] = false; };
+            const release = () => {
+                if (c === "jump") state.touch.thrust = false;
+                else if (c === "left" || c === "right" || c === "down") state.touch[c] = false;
+            };
             btn.addEventListener("pointerup", release);
             btn.addEventListener("pointerleave", release);
             btn.addEventListener("pointercancel", release);
@@ -1438,16 +1353,17 @@ window.PlatformerEngine = (function () {
         state,
         startFreshRun,
         warpToZone,
-        focusCameraOnX,
+        focusCameraOnY,
         triggerJump,
+        triggerDrop,
         triggerDash,
-        toggleGoldTrail,
-        resetRun,
         refreshWorldBlocks,
         setActive(val) {
             state.active = val;
             if (!val) clearHeldInputs();
             else {
+                state.camY = window.scrollY;
+                state.prevScrollFocalY = getScrollFocalY(window.scrollY);
                 lastTime = performance.now();
                 setTimeout(resize, 20);
             }

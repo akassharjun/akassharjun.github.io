@@ -1,15 +1,14 @@
 // ============================================================================
-// Portfolio UI Controller — Blended World-Space Storytelling,
-// Interactive 14/14 Collectibles Drawer, Platform-to-Card Resonance &
-// Codex-Designed Editorial Classic View
+// Portfolio UI Controller — Centered Left-Shaft Editorial Content & Classic View
 // ============================================================================
 
 window.PortfolioUI = (function () {
     const D = window.PORTFOLIO_DATA;
     const LEVEL = D.platformer;
     let currentMode = "platformer";
+    let platformerScrollY = 0;
     let classicScrollY = 0;
-    let resonanceTimers = new Map();
+    const resonanceTimers = new Map();
     const CLASSIC_HASHES = new Set(["#classic", "#home", "#skills", "#work", "#education", "#projects", "#community", "#contact"]);
 
     function esc(str) {
@@ -37,7 +36,7 @@ window.PortfolioUI = (function () {
                     }
                     await navigator.clipboard.writeText(D.profile.links.email);
                     if (span) {
-                        span.textContent = "Copied!";
+                        span.textContent = "Copied";
                         setTimeout(() => { span.textContent = prev; }, 1600);
                     }
                 } catch {
@@ -50,7 +49,6 @@ window.PortfolioUI = (function () {
         });
     }
 
-    // Pulse the matching sky card when player lands on a linked platform!
     function pulseCard(cardId) {
         const el = document.querySelector(`[data-card-id="${cardId}"]`);
         if (!el) return;
@@ -62,35 +60,36 @@ window.PortfolioUI = (function () {
         }, 900));
     }
 
-    function renderRoleCard(job, accentClass = "border-t-orange-400/60", compact = false) {
+    function renderRoleCard(job, accentClass = "border-t-orange-400/70") {
         return `
-            <div class="world-glass ${compact ? "p-4" : "p-5"} border-t-2 ${accentClass} flex flex-col justify-between h-full" data-card-id="${esc(job.id)}">
+            <article class="world-card p-5 border-t-2 ${accentClass} flex flex-col justify-between h-full" data-card-id="${esc(job.id)}">
                 <div>
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                        <span class="font-mono text-[11px] text-orange-300 tracking-wide">${esc(job.period)}</span>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span class="font-mono text-[11px] text-orange-300">${esc(job.period)}</span>
                         ${job.badge ? `<span class="px-2 py-0.5 rounded-full font-mono text-[10px] font-semibold bg-orange-400/10 text-orange-300 border border-orange-400/30">${esc(job.badge)}</span>` : ""}
                     </div>
-                    <h3 class="font-display ${compact ? "text-base" : "text-lg"} font-bold text-white leading-snug">${esc(job.role)}</h3>
-                    <p class="font-mono text-xs text-gray-400 mt-1 mb-2.5">${esc(job.company)} <span class="text-gray-600">&middot; ${esc(job.location)}</span></p>
-                    <p class="${compact ? "text-[13px]" : "text-[13.5px] sm:text-sm"} text-gray-300 leading-relaxed mb-3.5">${job.pitchHtml}</p>
+                    <h3 class="font-display text-base sm:text-[17px] font-semibold text-white leading-snug">${esc(job.role)}</h3>
+                    <p class="font-mono text-xs text-gray-400 mt-1 mb-3">${esc(job.company)} <span class="text-gray-600">(${esc(job.location)})</span></p>
+                    <p class="text-[13.5px] sm:text-sm text-gray-300 leading-relaxed mb-4">${job.pitchHtml}</p>
                 </div>
-                <div class="flex flex-wrap gap-1.5 pt-2.5 border-t border-white/[0.06]">
+                <div class="flex flex-wrap gap-1.5 pt-3 border-t border-white/[0.06]">
                     ${job.tags.map((t) => `<span class="px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.06] font-mono text-[10.5px] text-gray-300">${esc(t)}</span>`).join("")}
                 </div>
-            </div>
+            </article>
         `;
     }
 
     function renderProjectCard(p) {
+        const badgeColor = p.badgeColor || "#f59e0b";
         return `
-            <div class="world-glass p-4 sm:p-5 flex flex-col justify-between h-full" data-card-id="${esc(p.id)}">
+            <article class="world-card p-5 flex flex-col justify-between h-full" data-card-id="${esc(p.id)}">
                 <div>
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                        <span class="px-2 py-0.5 rounded-full font-mono text-[10px] font-semibold border" style="color:${p.badgeColor}; border-color:${p.badgeColor}55; background:${p.badgeColor}14">${esc(p.badge)}</span>
-                        ${p.period ? `<span class="font-mono text-[10.5px] text-gray-500">${esc(p.period)}</span>` : ""}
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                        ${p.badge ? `<span class="px-2 py-0.5 rounded-full font-mono text-[10px] font-semibold border" style="color:${badgeColor}; border-color:${badgeColor}55; background:${badgeColor}14">${esc(p.badge)}</span>` : `<span></span>`}
+                        ${p.period ? `<span class="font-mono text-[11px] text-gray-500">${esc(p.period)}</span>` : ""}
                     </div>
-                    <h3 class="font-display text-base sm:text-lg font-bold text-white leading-snug mb-2">${esc(p.name)}</h3>
-                    <p class="text-[13px] text-gray-300 leading-relaxed mb-3.5">${p.pitchHtml}</p>
+                    <h3 class="font-display text-base sm:text-[17px] font-semibold text-white leading-snug mb-2">${esc(p.name)}</h3>
+                    <p class="text-[13.5px] text-gray-300 leading-relaxed mb-4">${p.pitchHtml}</p>
                 </div>
                 <div class="pt-3 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
                     <div class="flex flex-wrap gap-1.5">
@@ -100,24 +99,22 @@ window.PortfolioUI = (function () {
                         <div class="flex items-center gap-3">
                             ${p.links.map((l) => `
                                 <a href="${l.url}" target="_blank" rel="noopener noreferrer" class="font-mono text-xs text-amber-300 hover:text-white transition-colors">
-                                    ${esc(l.label)} ↗
+                                    ${esc(l.label)}
                                 </a>
                             `).join("")}
                         </div>
                     ` : ""}
                 </div>
-            </div>
+            </article>
         `;
     }
 
     // ========================================================================
-    // WORLD-SPACE SKY LAYER (7 Stops, No Start/End Chips, Grouped Prior Work,
-    // UniMelb & UoW Crests, Dedicated Community Section, Honest 7 Projects)
+    // NATURAL DOCUMENT-FLOW EDITORIAL CONTENT (Right of Centered Left Shaft)
     // ========================================================================
     function buildWorldSkyLayer() {
         const layer = document.getElementById("world-layer");
         if (!layer) return;
-        layer.style.width = `${LEVEL.worldWidth}px`;
 
         const H = D.hero;
         const SK = D.skillsSection;
@@ -131,198 +128,172 @@ window.PortfolioUI = (function () {
         const priorRoles = EX.roles.filter((r) => r.group === "prior");
 
         layer.innerHTML = `
-            <!-- ==================== 01 // START (CLEAN, NO CHIPS!) ==================== -->
-            <div class="world-block" data-world-x="140" data-world-w="820" style="left:140px; width:min(820px, 88vw);">
-                <p class="font-mono text-[11px] text-[#39ff14] tracking-widest uppercase mb-3">${esc(H.kicker)}</p>
-                <h1 class="world-hero-title mb-3">
-                    ${esc(H.headlinePrefix)} <span class="shine-green">${esc(H.headlineShine)}</span>
-                </h1>
-                <p class="world-lead max-w-2xl mb-4">${H.leadHtml}</p>
-                <p class="font-mono text-xs text-gray-400 mb-6">${esc(H.metaLine)}</p>
-                <div class="flex flex-wrap items-center gap-3">
-                    <a href="${D.profile.links.cv}" target="_blank" rel="noopener noreferrer"
-                        class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#39ff14] text-black font-mono text-xs font-bold hover:bg-white transition-colors">
-                        <i data-lucide="download" class="w-3.5 h-3.5"></i> Download CV
-                    </a>
-                    <a href="${D.profile.links.github}" target="_blank" rel="noopener noreferrer" class="nav-pill py-2">
-                        <i data-lucide="github" class="w-3.5 h-3.5"></i> GitHub
-                    </a>
-                    <a href="${D.profile.links.linkedin}" target="_blank" rel="noopener noreferrer" class="nav-pill py-2 hover:border-sky-400/60">
-                        <i data-lucide="linkedin" class="w-3.5 h-3.5 text-sky-400"></i> LinkedIn
-                    </a>
-                    <button type="button" id="start-run-btn" class="nav-pill nav-pill-primary py-2">
-                        <span>Start Run</span> <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-                    </button>
-                </div>
-            </div>
-
-            <!-- ==================== 02 // STACK ==================== -->
-            <div class="world-block" data-world-x="1260" data-world-w="940" style="left:1260px; width:min(940px, 90vw);">
-                <p class="font-mono text-[11px] text-sky-400 tracking-widest uppercase mb-2">${esc(SK.kicker)}</p>
-                <h2 class="world-section-title mb-2">
-                    ${esc(SK.headlinePrefix)} <span class="shine-cyan">${esc(SK.headlineShine)}</span>
-                </h2>
-                <p class="world-lead max-w-2xl mb-5">${SK.leadHtml}</p>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    ${D.skills.map((cat) => `
-                        <div class="world-glass px-4 py-3.5" data-card-id="${esc(cat.id)}">
-                            <div class="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider mb-2.5" style="color:${cat.color}">
-                                <i data-lucide="${esc(cat.icon)}" class="w-3.5 h-3.5"></i>
-                                <span>${esc(cat.category)}</span>
-                            </div>
-                            <div class="flex flex-wrap gap-1.5">
-                                ${cat.items.map((i) => `
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/[0.07] font-mono text-xs text-gray-200">
-                                        <i class="${esc(i.devicon)} text-sm" ${i.color ? `style="color:${i.color}"` : ""}></i>
-                                        ${esc(i.name)}
-                                    </span>
-                                `).join("")}
-                            </div>
-                        </div>
-                    `).join("")}
-                </div>
-            </div>
-
-            <!-- ==================== 03A // EXPERIENCE: MELBOURNE ==================== -->
-            <div class="world-block" data-world-x="2560" data-world-w="960" style="left:2560px; width:min(960px, 90vw);">
-                <p class="font-mono text-[11px] text-orange-400 tracking-widest uppercase mb-2">${esc(EX.currentKicker)}</p>
-                <h2 class="world-section-title mb-2">
-                    ${esc(EX.currentHeadlinePrefix)} <span class="shine-orange">${esc(EX.currentHeadlineShine)}</span>
-                </h2>
-                <p class="world-lead max-w-2xl mb-5">${EX.currentLeadHtml}</p>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-                    ${currentRoles.map((r, idx) => renderRoleCard(r, idx === 0 ? "border-t-orange-400" : "border-t-amber-300")).join("")}
-                </div>
-            </div>
-
-            <!-- ==================== 03B // PRIOR WORK EXPERIENCE (CIRCLES + THINKSMART, 2-COL) ==================== -->
-            <div class="world-block" data-world-x="3840" data-world-w="960" style="left:3840px; width:min(960px, 90vw);">
-                <p class="font-mono text-[11px] text-orange-400/90 tracking-widest uppercase mb-2">${esc(EX.priorKicker)}</p>
-                <h2 class="world-section-title mb-2">
-                    ${esc(EX.priorHeadlinePrefix)} <span class="shine-orange">${esc(EX.priorHeadlineShine)}</span>
-                </h2>
-                <p class="world-lead max-w-2xl mb-5">${EX.priorLeadHtml}</p>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-                    ${priorRoles.map((r, idx) => renderRoleCard(r, idx === 0 ? "border-t-orange-400/80" : "border-t-amber-300/80")).join("")}
-                </div>
-            </div>
-
-            <!-- ==================== 04 // EDUCATION & RESEARCH (CLEAN, NO LOGOS) ==================== -->
-            <div class="world-block" data-world-x="5140" data-world-w="980" style="left:5140px; width:min(980px, 90vw);">
-                <p class="font-mono text-[11px] text-violet-400 tracking-widest uppercase mb-2">${esc(ED.kicker)}</p>
-                <h2 class="world-section-title mb-2">
-                    ${esc(ED.headlinePrefix)} <span class="shine-violet">${esc(ED.headlineShine)}</span>
-                </h2>
-                <p class="world-lead max-w-2xl mb-4">${ED.leadHtml}</p>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3.5">
-                    ${ED.degrees.map((deg, idx) => `
-                        <div class="world-glass p-5 border-t-2 ${idx === 0 ? "border-t-violet-400" : "border-t-indigo-400/70"}" data-card-id="${esc(deg.id)}">
-                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                                <span class="font-mono text-[11px] text-violet-300">${esc(deg.period)}</span>
-                                <span class="px-2 py-0.5 rounded-full font-mono text-[10px] font-semibold bg-violet-400/10 text-violet-200 border border-violet-400/30">${esc(deg.badge)}</span>
-                            </div>
-                            <h3 class="font-display text-base sm:text-lg font-bold text-white leading-snug">${esc(deg.degree)}</h3>
-                            <p class="font-mono text-xs text-gray-400 mt-1 mb-2.5">${esc(deg.institution)} <span class="text-gray-600">&middot; ${esc(deg.location)}</span></p>
-                            <p class="text-[13.5px] text-gray-300 leading-relaxed">${deg.pitchHtml}</p>
-                        </div>
-                    `).join("")}
-                </div>
-                <div class="world-glass px-5 py-3.5 border-l-2 border-l-cyan-400 flex flex-wrap items-center justify-between gap-3" data-card-id="${esc(ED.publication.id)}">
-                    <div class="min-w-0 flex-1">
-                        <div class="inline-flex items-center gap-2 font-mono text-[10.5px] text-cyan-300 uppercase tracking-wider mb-0.5">
-                            <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
-                            <span>${esc(ED.publication.badge)}</span>
-                        </div>
-                        <p class="text-sm text-white font-semibold truncate">${esc(ED.publication.title)}</p>
-                        <p class="text-xs text-gray-400 mt-0.5">${ED.publication.pitchHtml}</p>
+            <div class="stage-content">
+                <!-- Start -->
+                <section class="world-section" data-zone-id="about" style="--zone-accent:#39ff14">
+                    <p class="world-kicker text-[#39ff14]">${esc(H.kicker)}</p>
+                    <h1 class="world-hero-title">${esc(H.headline)}</h1>
+                    <p class="world-lead">${H.leadHtml}</p>
+                    <p class="world-meta">${esc(H.metaLine)}</p>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <a href="${D.profile.links.cv}" target="_blank" rel="noopener noreferrer" class="primary-cta bg-[#39ff14] text-black">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>Download CV</span>
+                        </a>
+                        <a href="${D.profile.links.github}" target="_blank" rel="noopener noreferrer" class="nav-pill py-2">
+                            <i data-lucide="github" class="w-3.5 h-3.5"></i>
+                            <span>GitHub</span>
+                        </a>
+                        <a href="${D.profile.links.linkedin}" target="_blank" rel="noopener noreferrer" class="nav-pill py-2 hover:border-sky-400/60">
+                            <i data-lucide="linkedin" class="w-3.5 h-3.5 text-sky-400"></i>
+                            <span>LinkedIn</span>
+                        </a>
+                        <button type="button" id="start-run-btn" class="nav-pill nav-pill-primary py-2">
+                            <span>Descend shaft</span>
+                            <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                        </button>
                     </div>
-                    <a href="${ED.publication.url}" target="_blank" rel="noopener noreferrer"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-cyan-400/10 border border-cyan-400/40 font-mono text-xs text-cyan-300 hover:bg-cyan-400 hover:text-black transition-colors flex-shrink-0">
-                        <span>Read Paper</span> <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-                    </a>
-                </div>
-            </div>
+                </section>
 
-            <!-- ==================== 05A // PROJECTS: 2 FEATURED CARDS ==================== -->
-            <div class="world-block" data-world-x="6460" data-world-w="960" style="left:6460px; width:min(960px, 90vw);">
-                <p class="font-mono text-[11px] text-amber-400 tracking-widest uppercase mb-2">${esc(PR.kicker)} &middot; RECENT</p>
-                <h2 class="world-section-title mb-2">
-                    ${esc(PR.headlinePrefix)} <span class="shine-gold">${esc(PR.headlineShine)}</span>
-                </h2>
-                <p class="world-lead max-w-2xl mb-5">${PR.leadHtml}</p>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-                    ${PR.featured.map((p) => renderProjectCard(p)).join("")}
-                </div>
-            </div>
-
-            <!-- ==================== 05B // PROJECTS: 2 RESEARCH & OPEN SOURCE CARDS ==================== -->
-            <div class="world-block" data-world-x="7740" data-world-w="940" style="left:7740px; width:min(940px, 90vw);">
-                <p class="font-mono text-[11px] text-amber-400/90 tracking-widest uppercase mb-2">${esc(PR.group2Kicker)}</p>
-                <h2 class="world-section-title mb-5">
-                    ${esc(PR.group2HeadlinePrefix)} <span class="shine-gold">${esc(PR.group2HeadlineShine)}</span>
-                </h2>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-                    ${PR.research.map((p) => renderProjectCard(p)).join("")}
-                </div>
-            </div>
-
-            <!-- ==================== 05C // PROJECTS: OPEN SOURCE & MORE ==================== -->
-            <div class="world-block" data-world-x="9000" data-world-w="980" style="left:9000px; width:min(980px, 90vw);">
-                <p class="font-mono text-[11px] text-amber-400/90 tracking-widest uppercase mb-2">${esc(PR.group3Kicker)}</p>
-                <h2 class="world-section-title mb-5">
-                    ${esc(PR.group3HeadlinePrefix)} <span class="shine-gold">${esc(PR.group3HeadlineShine)}</span>
-                </h2>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 items-stretch">
-                    ${PR.more.map((p) => renderProjectCard(p)).join("")}
-                </div>
-            </div>
-
-            <!-- ==================== 06 // COMMUNITY ==================== -->
-            <div class="world-block" data-world-x="10300" data-world-w="880" style="left:10300px; width:min(880px, 90vw);">
-                <p class="font-mono text-[11px] text-teal-400 tracking-widest uppercase mb-2">${esc(CM.kicker)}</p>
-                <h2 class="world-section-title mb-2">
-                    ${esc(CM.headlinePrefix)} <span class="shine-teal">${esc(CM.headlineShine)}</span>
-                </h2>
-                <p class="world-lead max-w-2xl mb-4">${CM.leadHtml}</p>
-                <div class="world-glass divide-y divide-white/[0.06] overflow-hidden">
-                    ${CM.items.map((item) => `
-                        <div class="px-4 py-3 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-4" data-card-id="${esc(item.id)}">
-                            <div class="min-w-0">
-                                <span class="font-display text-sm font-semibold text-white">${esc(item.role)}</span>
-                                <span class="font-mono text-xs text-teal-300"> &middot; ${esc(item.org)}</span>
-                                <p class="text-xs text-gray-400 mt-0.5">${item.pitchHtml}</p>
+                <!-- Stack -->
+                <section class="world-section" data-zone-id="skills" style="--zone-accent:#38bdf8">
+                    <p class="world-kicker text-sky-400">${esc(SK.kicker)}</p>
+                    <h2 class="world-section-title">${esc(SK.headline)}</h2>
+                    <p class="world-lead">${SK.leadHtml}</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        ${D.skills.map((cat) => `
+                            <div class="world-card px-4 py-4" data-card-id="${esc(cat.id)}">
+                                <div class="flex items-center gap-2 font-mono text-[11px] font-semibold mb-3" style="color:${cat.color}">
+                                    <i data-lucide="${esc(cat.icon)}" class="w-3.5 h-3.5"></i>
+                                    <span>${esc(cat.category)}</span>
+                                </div>
+                                <div class="flex flex-wrap gap-1.5">
+                                    ${cat.items.map((i) => `
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/[0.07] font-mono text-xs text-gray-200">
+                                            <i class="${esc(i.devicon)} text-sm" ${i.color ? `style="color:${i.color}"` : ""}></i>
+                                            ${esc(i.name)}
+                                        </span>
+                                    `).join("")}
+                                </div>
                             </div>
-                            <span class="font-mono text-[11px] text-gray-500 flex-shrink-0">${esc(item.period)}</span>
-                        </div>
-                    `).join("")}
-                </div>
-            </div>
+                        `).join("")}
+                    </div>
+                </section>
 
-            <!-- ==================== 07 // CONTACT / FINISH ==================== -->
-            <div class="world-block" data-world-x="11480" data-world-w="780" style="left:11480px; width:min(780px, 88vw);">
-                <p class="font-mono text-[11px] text-pink-400 tracking-widest uppercase mb-3">${esc(CT.kicker)}</p>
-                <h2 class="world-hero-title mb-3">
-                    ${esc(CT.headlinePrefix)} <span class="shine-pink">${esc(CT.headlineShine)}</span>
-                </h2>
-                <p class="world-lead max-w-xl mb-4">${CT.leadHtml}</p>
-                <p class="font-mono text-xs text-gray-400 mb-6">${esc(CT.metaLine)}</p>
-                <div class="flex flex-wrap items-center gap-3">
-                    <a href="mailto:${D.profile.links.email}" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-pink-400 text-black font-mono text-xs font-bold hover:bg-white transition-colors">
-                        <i data-lucide="mail" class="w-3.5 h-3.5"></i> Email Me
-                    </a>
-                    <button type="button" data-copy-email class="nav-pill py-2">
-                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> <span>Copy Email</span>
-                    </button>
-                    <a href="${D.profile.links.linkedin}" target="_blank" rel="noopener noreferrer" class="nav-pill py-2 hover:border-sky-400/60">
-                        <i data-lucide="linkedin" class="w-3.5 h-3.5 text-sky-400"></i> LinkedIn
-                    </a>
-                    <a href="${D.profile.links.github}" target="_blank" rel="noopener noreferrer" class="nav-pill py-2">
-                        <i data-lucide="github" class="w-3.5 h-3.5"></i> GitHub
-                    </a>
-                    <a href="${D.profile.links.cv}" target="_blank" rel="noopener noreferrer" class="nav-pill py-2 border-pink-400/40 text-pink-300 hover:bg-pink-400/15">
-                        <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Download CV
-                    </a>
-                </div>
+                <!-- Experience -->
+                <section class="world-section" data-zone-id="work" style="--zone-accent:#fb923c">
+                    <p class="world-kicker text-orange-400">${esc(EX.currentKicker)}</p>
+                    <h2 class="world-section-title">${esc(EX.currentHeadline)}</h2>
+                    <p class="world-lead">${EX.currentLeadHtml}</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+                        ${currentRoles.map((r, idx) => renderRoleCard(r, idx === 0 ? "border-t-orange-400" : "border-t-amber-300")).join("")}
+                    </div>
+
+                    <h3 class="world-sub-title text-orange-300/80">${esc(EX.priorKicker)}</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+                        ${priorRoles.map((r, idx) => renderRoleCard(r, idx === 0 ? "border-t-orange-400/80" : "border-t-amber-300/80")).join("")}
+                    </div>
+                </section>
+
+                <!-- Education -->
+                <section class="world-section" data-zone-id="education" style="--zone-accent:#a78bfa">
+                    <p class="world-kicker text-violet-400">${esc(ED.kicker)}</p>
+                    <h2 class="world-section-title">${esc(ED.headline)}</h2>
+                    <p class="world-lead">${ED.leadHtml}</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        ${ED.degrees.map((deg, idx) => `
+                            <article class="world-card p-5 border-t-2 ${idx === 0 ? "border-t-violet-400" : "border-t-indigo-400/75"}" data-card-id="${esc(deg.id)}">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                    <span class="font-mono text-[11px] text-violet-300">${esc(deg.period)}</span>
+                                    <span class="px-2 py-0.5 rounded-full font-mono text-[10px] font-semibold bg-violet-400/10 text-violet-200 border border-violet-400/30">${esc(deg.badge)}</span>
+                                </div>
+                                <h3 class="font-display text-base sm:text-[17px] font-semibold text-white leading-snug">${esc(deg.degree)}</h3>
+                                <p class="font-mono text-xs text-gray-400 mt-1 mb-3">${esc(deg.institution)} <span class="text-gray-600">(${esc(deg.location)})</span></p>
+                                <p class="text-[13.5px] text-gray-300 leading-relaxed">${deg.pitchHtml}</p>
+                            </article>
+                        `).join("")}
+                    </div>
+                    <article class="world-card px-5 py-4 border-l-2 border-l-cyan-400 flex flex-wrap items-center justify-between gap-4" data-card-id="${esc(ED.publication.id)}">
+                        <div class="min-w-0 flex-1">
+                            <div class="inline-flex items-center gap-2 font-mono text-[11px] text-cyan-300 mb-1">
+                                <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                                <span>${esc(ED.publication.badge)}</span>
+                            </div>
+                            <p class="text-sm text-white font-semibold">${esc(ED.publication.title)}</p>
+                            <p class="text-xs text-gray-400 mt-1">${ED.publication.pitchHtml}</p>
+                        </div>
+                        <a href="${ED.publication.url}" target="_blank" rel="noopener noreferrer"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-cyan-400/10 border border-cyan-400/40 font-mono text-xs text-cyan-300 hover:bg-cyan-400 hover:text-black transition-colors flex-shrink-0">
+                            <span>Read paper</span>
+                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                        </a>
+                    </article>
+                </section>
+
+                <!-- Projects -->
+                <section class="world-section" data-zone-id="projects" style="--zone-accent:#f59e0b">
+                    <p class="world-kicker text-amber-400">${esc(PR.kicker)}</p>
+                    <h2 class="world-section-title">${esc(PR.headline)}</h2>
+                    <p class="world-lead">${PR.leadHtml}</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch mb-4">
+                        ${PR.featured.map((p) => renderProjectCard(p)).join("")}
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch mb-4">
+                        ${PR.research.map((p) => renderProjectCard(p)).join("")}
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+                        ${PR.more.map((p) => renderProjectCard(p)).join("")}
+                    </div>
+                </section>
+
+                <!-- Community -->
+                <section class="world-section" data-zone-id="community" style="--zone-accent:#2dd4bf">
+                    <p class="world-kicker text-teal-400">${esc(CM.kicker)}</p>
+                    <h2 class="world-section-title">${esc(CM.headline)}</h2>
+                    <p class="world-lead">${CM.leadHtml}</p>
+                    <div class="world-card divide-y divide-white/[0.06] overflow-hidden">
+                        ${CM.items.map((item) => `
+                            <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-4" data-card-id="${esc(item.id)}">
+                                <div class="min-w-0">
+                                    <span class="font-display text-sm font-semibold text-white">${esc(item.role)}</span>
+                                    <span class="font-mono text-xs text-teal-300"> · ${esc(item.org)}</span>
+                                    <p class="text-xs text-gray-400 mt-1">${item.pitchHtml}</p>
+                                </div>
+                                <span class="font-mono text-[11px] text-gray-500 flex-shrink-0">${esc(item.period)}</span>
+                            </div>
+                        `).join("")}
+                    </div>
+                </section>
+
+                <!-- Contact -->
+                <section class="world-section" data-zone-id="contact" data-card-id="contact-card" style="--zone-accent:#f472b6">
+                    <p class="world-kicker text-pink-400">${esc(CT.kicker)}</p>
+                    <h2 class="world-section-title">${esc(CT.headline)}</h2>
+                    <p class="world-lead">${CT.leadHtml}</p>
+                    <p class="world-meta">${esc(CT.metaLine)}</p>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <a href="mailto:${D.profile.links.email}" class="primary-cta bg-pink-400 text-black">
+                            <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+                            <span>Email me</span>
+                        </a>
+                        <button type="button" data-copy-email class="nav-pill py-2">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>Copy email</span>
+                        </button>
+                        <a href="${D.profile.links.linkedin}" target="_blank" rel="noopener noreferrer" class="nav-pill py-2 hover:border-sky-400/60">
+                            <i data-lucide="linkedin" class="w-3.5 h-3.5 text-sky-400"></i>
+                            <span>LinkedIn</span>
+                        </a>
+                        <a href="${D.profile.links.github}" target="_blank" rel="noopener noreferrer" class="nav-pill py-2">
+                            <i data-lucide="github" class="w-3.5 h-3.5"></i>
+                            <span>GitHub</span>
+                        </a>
+                        <a href="${D.profile.links.cv}" target="_blank" rel="noopener noreferrer" class="nav-pill py-2 border-pink-400/40 text-pink-300 hover:bg-pink-400/15">
+                            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                            <span>Download CV</span>
+                        </a>
+                    </div>
+                </section>
             </div>
         `;
 
@@ -330,32 +301,14 @@ window.PortfolioUI = (function () {
         layer.querySelector("#start-run-btn")?.addEventListener("click", () => {
             window.PlatformerEngine.startFreshRun();
         });
-        layer.querySelectorAll("[data-go-zone]").forEach((btn) => {
-            btn.addEventListener("click", () => window.PlatformerEngine.warpToZone(btn.dataset.goZone));
-        });
-        // Pan camera to bring keyboard-focused world links cleanly into view
         layer.addEventListener("focusin", (e) => {
-            const blk = e.target && e.target.closest ? e.target.closest("[data-world-x]") : null;
-            if (blk) {
-                window.PlatformerEngine.focusCameraOnX(parseFloat(blk.dataset.worldX) || 0);
+            const sec = e.target && e.target.closest ? e.target.closest(".world-section") : null;
+            if (sec) {
+                window.PlatformerEngine.focusCameraOnY(sec.offsetTop || 0);
             }
         });
         refreshIcons();
         window.PlatformerEngine.refreshWorldBlocks();
-    }
-
-    function showOrbPill(text, highlight = false) {
-        const pill = document.getElementById("orb-toast");
-        if (!pill) return;
-        pill.innerHTML = `<span class="w-2 h-2 rounded-full ${highlight ? "bg-yellow-400" : "bg-[#8be9a8]"}"></span><span>${esc(text)}</span>`;
-        if (window.gsap) {
-            window.gsap.killTweensOf(pill);
-            window.gsap.fromTo(pill, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.22, ease: "power2.out" });
-            window.gsap.to(pill, { opacity: 0, y: -6, delay: highlight ? 2.4 : 1.5, duration: 0.3 });
-        } else {
-            pill.style.opacity = "1";
-            setTimeout(() => { pill.style.opacity = "0"; }, 1800);
-        }
     }
 
     function buildRouteBar() {
@@ -364,7 +317,6 @@ window.PortfolioUI = (function () {
         bar.innerHTML = LEVEL.zones.map((z) => `
             <button type="button" class="route-stop" data-route-id="${z.id}" style="--stop-accent:${z.accent}">
                 <span class="route-dot"></span>
-                <span class="hidden sm:inline text-gray-500">${z.index}</span>
                 <span>${esc(z.label)}</span>
             </button>
         `).join("");
@@ -374,93 +326,18 @@ window.PortfolioUI = (function () {
         });
     }
 
-    // ========================================================================
-    // INTERACTIVE 14/14 RUN & COLLECTIBLES POPOVER
-    // ========================================================================
-    function renderRunPopover(preserveFocus = false) {
-        const pop = document.getElementById("run-popover");
-        if (!pop || pop.classList.contains("is-hidden")) return;
-        const focusedId = preserveFocus && document.activeElement && pop.contains(document.activeElement) ? document.activeElement.id : null;
-        const eng = window.PlatformerEngine;
-        const prog = eng.state.progress;
-        const allCollected = prog.collectedOrbs.length >= LEVEL.orbs.length;
-        const bestStr = prog.bestTimeMs ? `${(prog.bestTimeMs / 1000).toFixed(1)}s` : "—";
-
-        pop.innerHTML = `
-            <div class="flex items-center justify-between mb-3">
-                <div>
-                    <p class="font-mono text-xs font-bold text-white">Platformer Run Nodes</p>
-                    <p class="font-mono text-[10.5px] text-gray-400">Jump onto platforms to gather all ${LEVEL.orbs.length} nodes</p>
-                </div>
-                <span class="font-mono text-xs font-bold ${allCollected ? "text-yellow-300" : "text-[#8be9a8]"}">${prog.collectedOrbs.length}/${LEVEL.orbs.length}</span>
-            </div>
-
-            <div class="grid grid-cols-2 gap-1.5 mb-3 max-h-[175px] overflow-y-auto pr-1">
-                ${LEVEL.orbs.map((o) => {
-                    const got = prog.collectedOrbs.includes(o.id);
-                    return `
-                        <div class="flex items-center gap-1.5 px-2 py-1 rounded-md border font-mono text-[10.5px] ${got ? "bg-[#8be9a8]/10 border-[#8be9a8]/35 text-white" : "bg-white/[0.02] border-white/[0.06] text-gray-400"}">
-                            <span class="w-1.5 h-1.5 rounded-full ${got ? "bg-[#8be9a8]" : "bg-gray-600"}"></span>
-                            <span class="truncate">${esc(o.tag)}</span>
-                        </div>
-                    `;
-                }).join("")}
-            </div>
-
-            <div class="flex items-center justify-between text-[11px] font-mono text-gray-400 py-2 border-t border-white/[0.07]">
-                <span>Best Unwarped Run</span>
-                <span class="text-white font-semibold">${bestStr}</span>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-white/[0.07]">
-                ${allCollected ? `
-                    <button type="button" id="toggle-gold-btn" class="px-3 py-1.5 rounded-lg font-mono text-[11px] font-semibold border cursor-pointer transition-colors ${prog.goldTrail ? "bg-yellow-400/20 border-yellow-400 text-yellow-300" : "bg-white/[0.04] border-white/15 text-gray-300"}">
-                        ${prog.goldTrail ? "★ Gold Trail: ON" : "★ Gold Trail: OFF"}
-                    </button>
-                ` : `<span class="font-mono text-[10.5px] text-gray-400">Collect 14/14 to unlock Gold Trail</span>`}
-                <button type="button" id="reset-run-btn" class="px-2.5 py-1.5 rounded-lg border border-white/10 font-mono text-[10.5px] text-gray-300 hover:text-white hover:border-white/30 cursor-pointer">
-                    Reset Run
-                </button>
-            </div>
-        `;
-
-        pop.querySelector("#toggle-gold-btn")?.addEventListener("click", () => {
-            window.PlatformerEngine.toggleGoldTrail();
-            renderRunPopover(true);
-        });
-        pop.querySelector("#reset-run-btn")?.addEventListener("click", () => {
-            window.PlatformerEngine.resetRun();
-            renderRunPopover(true);
-        });
-        if (focusedId) {
-            pop.querySelector(`#${focusedId}`)?.focus({ preventScroll: true });
-        }
-    }
-
     function updateHUD() {
         const eng = window.PlatformerEngine;
         if (!eng) return;
-        const prog = eng.state.progress;
         const curId = eng.state.currentZoneId;
-        const allCollected = prog.collectedOrbs.length >= LEVEL.orbs.length;
-
-        const orbCountEl = document.getElementById("hud-orb-count");
-        if (orbCountEl) orbCountEl.textContent = `${prog.collectedOrbs.length}/${LEVEL.orbs.length}`;
-
-        const badgeBtn = document.getElementById("nav-orb-badge");
-        if (badgeBtn) badgeBtn.classList.toggle("nav-pill-gold", allCollected && prog.goldTrail);
 
         document.querySelectorAll("[data-route-id]").forEach((btn) => {
-            const id = btn.dataset.routeId;
-            btn.classList.toggle("active", id === curId);
-            btn.classList.toggle("visited", prog.visitedZones.includes(id));
+            btn.classList.toggle("active", btn.dataset.routeId === curId);
         });
-
-        renderRunPopover(true);
     }
 
     // ========================================================================
-    // CODEX-DESIGNED EDITORIAL CLASSIC VIEW (Clean, Restrained, Linear-Grade)
+    // EDITORIAL CLASSIC VIEW
     // ========================================================================
     function mountTerminal(containerEl) {
         if (!containerEl) return;
@@ -473,7 +350,7 @@ window.PortfolioUI = (function () {
                 <div class="terminal-output" data-term-out></div>
                 <div class="terminal-input-row">
                     <span class="font-mono text-xs text-[#8be9a8] font-semibold">~$</span>
-                    <input type="text" class="terminal-input" data-term-in autocomplete="off" spellcheck="false" placeholder="help, work, projects, zara, ntewiz, cv, play..." aria-label="Portfolio terminal input">
+                    <input type="text" class="terminal-input" data-term-in autocomplete="off" spellcheck="false" placeholder="help, work, projects, ntewiz, zara, cv, play..." aria-label="Portfolio terminal input">
                 </div>
             </div>
         `;
@@ -483,7 +360,7 @@ window.PortfolioUI = (function () {
         const history = [];
         let hIdx = -1;
         const allProjects = [...D.projectsSection.featured, ...D.projectsSection.research, ...D.projectsSection.more];
-        const cmds = ["help", "about", "skills", "work", "projects", "zara", "ntewiz", "education", "publications", "community", "contact", "cv", "play", "clear"];
+        const cmds = ["help", "about", "skills", "work", "projects", "ntewiz", "zara", "education", "publications", "community", "contact", "cv", "play", "clear"];
 
         function printLine(html) {
             const div = document.createElement("div");
@@ -494,7 +371,7 @@ window.PortfolioUI = (function () {
         }
 
         function welcome() {
-            printLine(`<span class="text-white">akassharjun.github.io</span> — type <span class="text-white">help</span>, <span class="text-white">cv</span>, or <span class="text-white">play</span>.`);
+            printLine(`<span class="text-white">akassharjun.com</span>: type <span class="text-white">help</span>, <span class="text-white">cv</span>, or <span class="text-white">play</span>.`);
         }
 
         function run(raw) {
@@ -506,17 +383,17 @@ window.PortfolioUI = (function () {
             const cmd = trimmed.toLowerCase().split(/\s+/)[0];
             switch (cmd) {
                 case "help": printLine(`Commands: ${cmds.join(", ")}`); break;
-                case "about": printLine(`${esc(D.profile.name)} — ${esc(D.hero.metaLine)}`); break;
+                case "about": printLine(`${esc(D.profile.name)} (${esc(D.hero.metaLine)})`); break;
                 case "skills": printLine(D.skills.map((g) => `<span class="text-white">${esc(g.category)}:</span> ${esc(g.plainText)}`).join("\n")); break;
-                case "work": printLine(D.experienceSection.roles.map((e) => `[${esc(e.period)}] <span class="text-white">${esc(e.role)}</span> — ${esc(e.company)}`).join("\n")); break;
-                case "projects": printLine(allProjects.map((p) => `• <span class="text-white">${esc(p.name)}</span> (${esc(p.badge)})`).join("\n")); break;
-                case "zara": printLine(`ZARA — UniMelb MSE industry capstone for client Dr. James Quach (who works at CSIRO), with Dr. Kieran Hymes. FastAPI, PostgreSQL, Redis, RBAC.`); break;
-                case "ntewiz": printLine(`ntewiz (2026 · Retired) — Solo companion app reaching 5,700 monthly visitors & 22,000 page views before retirement.`); break;
-                case "education": printLine(D.educationSection.degrees.map((ed) => `<span class="text-white">${esc(ed.degree)}</span> — ${esc(ed.institution)} (${esc(ed.badge)})`).join("\n")); break;
-                case "publications": printLine(`${esc(D.educationSection.publication.title)} — <a href="${D.educationSection.publication.url}" target="_blank" rel="noopener">IEEE Xplore ↗</a>`); break;
-                case "community": printLine(D.communitySection.items.map((c) => `• <span class="text-white">${esc(c.role)}</span>, ${esc(c.org)} (${esc(c.period)})`).join("\n")); break;
+                case "work": printLine(D.experienceSection.roles.map((e) => `[${esc(e.period)}] <span class="text-white">${esc(e.role)}</span>, ${esc(e.company)}`).join("\n")); break;
+                case "projects": printLine(allProjects.map((p) => `- <span class="text-white">${esc(p.name)}</span>${p.badge ? ` (${esc(p.badge)})` : ""}`).join("\n")); break;
+                case "ntewiz": printLine(`I built and maintain ntewiz so players can track their progress and import game history from screenshots or recordings. It gets 5,700 monthly visitors and 22,000 page views.`); break;
+                case "zara": printLine(`ZARA was my master's capstone at UniMelb. Our team of 11 built a tool that drafts news articles from research papers for Dr. James Quach and Dr. Kieran Hymes, both at CSIRO. I led the backend work.`); break;
+                case "education": printLine(D.educationSection.degrees.map((ed) => `<span class="text-white">${esc(ed.degree)}</span>, ${esc(ed.institution)} (${esc(ed.badge)})`).join("\n")); break;
+                case "publications": printLine(`${esc(D.educationSection.publication.title)} (<a href="${D.educationSection.publication.url}" target="_blank" rel="noopener">IEEE Xplore</a>)`); break;
+                case "community": printLine(D.communitySection.items.map((c) => `- <span class="text-white">${esc(c.role)}</span>, ${esc(c.org)} (${esc(c.period)})`).join("\n")); break;
                 case "contact": printLine(`Email: <a href="mailto:${D.profile.links.email}">${D.profile.links.email}</a>\nLinkedIn: <a href="${D.profile.links.linkedin}" target="_blank" rel="noopener">linkedin.com/in/akassharjun</a>\nGitHub: <a href="${D.profile.links.github}" target="_blank" rel="noopener">github.com/akassharjun</a>`); break;
-                case "cv": window.open(D.profile.links.cv, "_blank", "noopener"); printLine(`Opened CV PDF.`); break;
+                case "cv": window.open(D.profile.links.cv, "_blank", "noopener"); printLine("Opened CV PDF."); break;
                 case "play": setMode("platformer"); break;
                 case "clear": out.innerHTML = ""; welcome(); break;
                 default: printLine(`<span class="text-red-400">command not found: ${esc(cmd)}</span>`);
@@ -544,21 +421,18 @@ window.PortfolioUI = (function () {
         const CM = D.communitySection;
         const CT = D.contactSection;
 
-        // 01 Hero (Clean editorial, zero chips/highlight boxes!)
         if (el("classic-hero-lead")) el("classic-hero-lead").innerHTML = H.leadHtml;
         if (el("classic-hero-meta")) el("classic-hero-meta").textContent = H.metaLine;
 
-        // 02 Skills (Compact 4-row plain-text matrix per Codex!)
         if (el("classic-skills-container")) {
             el("classic-skills-container").innerHTML = D.skills.map((cat) => `
                 <div class="cv-matrix-row">
-                    <div class="font-mono text-xs text-gray-400 uppercase tracking-wider pt-0.5">${esc(cat.category)}</div>
+                    <div class="font-mono text-xs text-gray-400 pt-0.5">${esc(cat.category)}</div>
                     <div class="text-sm text-gray-200 leading-relaxed">${esc(cat.plainText)}</div>
                 </div>
             `).join("");
         }
 
-        // 03 Experience (Two clean blocks: Melbourne + Prior Work Experience, left date rail!)
         const renderTimeline = (roles) => roles.map((r) => `
             <div class="cv-timeline-row">
                 <div class="font-mono text-xs text-gray-500 pt-1">
@@ -568,10 +442,10 @@ window.PortfolioUI = (function () {
                 <div>
                     <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                         <h3 class="font-display text-base font-semibold text-[#f3f4f6]">${esc(r.role)}</h3>
-                        <span class="text-sm text-gray-400">· ${esc(r.company)}</span>
+                        <span class="text-sm text-gray-400">${esc(r.company)}</span>
                     </div>
                     <p class="text-sm text-gray-300 leading-relaxed mt-2">${r.pitchHtml}</p>
-                    <p class="font-mono text-[11px] text-gray-500 mt-2.5">${r.tags.map(esc).join(" · ")}</p>
+                    <p class="font-mono text-[11px] text-gray-500 mt-2.5">${r.tags.map(esc).join(", ")}</p>
                 </div>
             </div>
         `).join("");
@@ -581,17 +455,16 @@ window.PortfolioUI = (function () {
             const prior = EX.roles.filter((r) => r.group === "prior");
             el("classic-work-container").innerHTML = `
                 <div class="mb-10">
-                    <h3 class="font-mono text-xs text-[#8be9a8] uppercase tracking-wider mb-3">Working in Melbourne</h3>
+                    <h3 class="font-mono text-xs text-[#8be9a8] mb-3">Current roles</h3>
                     <div class="border-t border-white/[0.06]">${renderTimeline(curr)}</div>
                 </div>
                 <div>
-                    <h3 class="font-mono text-xs text-gray-400 uppercase tracking-wider mb-3">Prior Work Experience</h3>
+                    <h3 class="font-mono text-xs text-gray-400 mb-3">Previous roles</h3>
                     <div class="border-t border-white/[0.06]">${renderTimeline(prior)}</div>
                 </div>
             `;
         }
 
-        // 04 Education (Two matching degree cards without logos + full-width IEEE row)
         if (el("classic-education-container")) {
             const pub = ED.publication;
             el("classic-education-container").innerHTML = `
@@ -600,23 +473,22 @@ window.PortfolioUI = (function () {
                         <div class="cv-subtle-card">
                             <div class="font-mono text-[11px] text-gray-500">${esc(deg.period)} · ${esc(deg.badge)}</div>
                             <h3 class="font-display text-base font-semibold text-[#f3f4f6] mt-1">${esc(deg.degree)}</h3>
-                            <p class="text-xs text-gray-400 mt-0.5">${esc(deg.institution)} · ${esc(deg.location)}</p>
+                            <p class="text-xs text-gray-400 mt-0.5">${esc(deg.institution)}, ${esc(deg.location)}</p>
                             <p class="text-sm text-gray-300 leading-relaxed mt-2.5">${deg.pitchHtml}</p>
                         </div>
                     `).join("")}
                 </div>
                 <div class="cv-subtle-card flex flex-wrap items-center justify-between gap-4">
                     <div class="max-w-2xl">
-                        <div class="font-mono text-[11px] text-gray-500 uppercase tracking-wider">${esc(pub.badge)}</div>
+                        <div class="font-mono text-[11px] text-gray-500">${esc(pub.badge)}</div>
                         <h3 class="font-display text-sm sm:text-base font-medium text-[#f3f4f6] mt-1">${esc(pub.title)}</h3>
                         <p class="text-xs text-gray-400 mt-1">${pub.pitchHtml}</p>
                     </div>
-                    <a href="${pub.url}" target="_blank" rel="noopener noreferrer" class="cv-link font-mono text-xs flex-shrink-0">Read IEEE Paper ↗</a>
+                    <a href="${pub.url}" target="_blank" rel="noopener noreferrer" class="cv-link font-mono text-xs flex-shrink-0">Read IEEE paper</a>
                 </div>
             `;
         }
 
-        // 05 Projects (Clean 2-column grid of all 7 distinct, honest project cards)
         if (el("classic-projects-container")) {
             const allProjects = [...PR.featured, ...PR.research, ...PR.more];
             el("classic-projects-container").innerHTML = `
@@ -625,17 +497,17 @@ window.PortfolioUI = (function () {
                         <div class="cv-subtle-card flex flex-col justify-between">
                             <div>
                                 <div class="flex items-baseline justify-between gap-2 mb-1.5">
-                                    <span class="font-mono text-[10.5px] uppercase tracking-wider" style="color:${p.badgeColor}">${esc(p.badge)}</span>
+                                    ${p.badge ? `<span class="font-mono text-[11px]" style="color:${p.badgeColor || "#94a3b8"}">${esc(p.badge)}</span>` : `<span></span>`}
                                     <span class="font-mono text-[11px] text-gray-500">${esc(p.period)}</span>
                                 </div>
                                 <h3 class="font-display text-base font-semibold text-[#f3f4f6] mb-2">${esc(p.name)}</h3>
                                 <p class="text-sm text-gray-300 leading-relaxed mb-4">${p.pitchHtml}</p>
                             </div>
                             <div class="pt-3 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
-                                <span class="font-mono text-[11px] text-gray-500">${p.tags.map(esc).join(" · ")}</span>
+                                <span class="font-mono text-[11px] text-gray-500">${p.tags.map(esc).join(", ")}</span>
                                 ${p.links && p.links.length ? `
                                     <div class="flex items-center gap-3">
-                                        ${p.links.map((l) => `<a href="${l.url}" target="_blank" rel="noopener noreferrer" class="cv-link font-mono text-xs">${esc(l.label)} ↗</a>`).join("")}
+                                        ${p.links.map((l) => `<a href="${l.url}" target="_blank" rel="noopener noreferrer" class="cv-link font-mono text-xs">${esc(l.label)}</a>`).join("")}
                                     </div>
                                 ` : ""}
                             </div>
@@ -645,7 +517,6 @@ window.PortfolioUI = (function () {
             `;
         }
 
-        // 06 Community (Dedicated restrained text rows!)
         if (el("classic-community-container")) {
             el("classic-community-container").innerHTML = `
                 <div class="border-t border-white/[0.06]">
@@ -663,16 +534,15 @@ window.PortfolioUI = (function () {
             `;
         }
 
-        // 07 Contact (Warm invitation, NO volunteering chips!)
         if (el("classic-contact-container")) {
             el("classic-contact-container").innerHTML = `
                 <p class="text-base text-gray-300 leading-relaxed max-w-2xl mb-4">${CT.leadHtml}</p>
                 <p class="font-mono text-xs text-gray-500 mb-6">${esc(CT.metaLine)}</p>
                 <div class="flex flex-wrap items-center gap-5 font-mono text-xs">
-                    <a href="mailto:${D.profile.links.email}" class="cv-link font-semibold">Email (${esc(D.profile.links.email)})</a>
-                    <a href="${D.profile.links.linkedin}" target="_blank" rel="noopener noreferrer" class="cv-link">LinkedIn ↗</a>
-                    <a href="${D.profile.links.github}" target="_blank" rel="noopener noreferrer" class="cv-link">GitHub ↗</a>
-                    <a href="${D.profile.links.cv}" target="_blank" rel="noopener noreferrer" class="cv-link">Download CV (PDF) ↗</a>
+                    <a href="mailto:${D.profile.links.email}" class="cv-link font-semibold">${esc(D.profile.links.email)}</a>
+                    <a href="${D.profile.links.linkedin}" target="_blank" rel="noopener noreferrer" class="cv-link">LinkedIn</a>
+                    <a href="${D.profile.links.github}" target="_blank" rel="noopener noreferrer" class="cv-link">GitHub</a>
+                    <a href="${D.profile.links.cv}" target="_blank" rel="noopener noreferrer" class="cv-link">Download CV (PDF)</a>
                 </div>
             `;
         }
@@ -685,34 +555,30 @@ window.PortfolioUI = (function () {
     }
 
     // ========================================================================
-    // MODE SWITCHING (Preserves scroll, manages focus, syncs URL hash)
+    // MODE SWITCHING
     // ========================================================================
     function setMode(mode, { updateHash = false, scrollTargetId = null } = {}) {
         const prevMode = currentMode;
         if (prevMode === "classic" && mode === "platformer") {
             classicScrollY = window.scrollY;
+        } else if (prevMode === "platformer" && mode === "classic") {
+            platformerScrollY = window.scrollY;
         }
         currentMode = mode;
 
         const platEl = document.getElementById("platformer-view");
         const classicEl = document.getElementById("classic-view");
         const classicNav = document.getElementById("classic-nav-links");
-        const orbBadge = document.getElementById("nav-orb-badge");
-        const timerBadge = document.getElementById("nav-timer-badge");
-        const pop = document.getElementById("run-popover");
         const toggleBtn = document.getElementById("mode-toggle-btn");
-
-        if (pop) pop.classList.add("is-hidden");
 
         if (mode === "platformer") {
             platEl.classList.remove("is-hidden");
             classicEl.classList.add("is-hidden");
             if (classicNav) classicNav.classList.add("is-hidden");
-            if (orbBadge) orbBadge.classList.remove("is-hidden");
-            if (timerBadge) timerBadge.classList.remove("is-hidden");
             document.body.classList.add("platformer-active");
             document.body.classList.remove("classic-active");
             if (toggleBtn) toggleBtn.innerHTML = `<i data-lucide="file-text" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Classic View</span><span class="sm:hidden">Classic</span>`;
+            window.scrollTo({ top: platformerScrollY, behavior: "instant" });
             window.PlatformerEngine.setActive(true);
             if (updateHash && window.location.hash) {
                 history.replaceState(null, "", window.location.pathname + window.location.search);
@@ -722,11 +588,9 @@ window.PortfolioUI = (function () {
             platEl.classList.add("is-hidden");
             classicEl.classList.remove("is-hidden");
             if (classicNav) classicNav.classList.remove("is-hidden");
-            if (orbBadge) orbBadge.classList.add("is-hidden");
-            if (timerBadge) timerBadge.classList.add("is-hidden");
             document.body.classList.remove("platformer-active");
             document.body.classList.add("classic-active");
-            if (toggleBtn) toggleBtn.innerHTML = `<i data-lucide="gamepad-2" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Play Mode</span><span class="sm:hidden">Play</span>`;
+            if (toggleBtn) toggleBtn.innerHTML = `<i data-lucide="gamepad-2" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Interactive</span><span class="sm:hidden">Interactive</span>`;
             window.PlatformerEngine.setActive(false);
             if (updateHash && !CLASSIC_HASHES.has(window.location.hash)) {
                 history.replaceState(null, "", "#classic");
@@ -798,38 +662,6 @@ window.PortfolioUI = (function () {
             }
         });
 
-        // Interactive 14/14 collectibles popover with proper Escape + focus restoration
-        const orbBtn = document.getElementById("nav-orb-badge");
-        const pop = document.getElementById("run-popover");
-        function closePopover(restoreFocus = false) {
-            if (pop && !pop.classList.contains("is-hidden")) {
-                pop.classList.add("is-hidden");
-                orbBtn?.setAttribute("aria-expanded", "false");
-                if (restoreFocus) orbBtn?.focus({ preventScroll: true });
-            }
-        }
-        orbBtn?.addEventListener("click", (e) => {
-            e.stopPropagation();
-            if (!pop) return;
-            const opening = pop.classList.contains("is-hidden");
-            pop.classList.toggle("is-hidden");
-            orbBtn.setAttribute("aria-expanded", String(opening));
-            if (opening) {
-                renderRunPopover(false);
-                pop.querySelector("button")?.focus({ preventScroll: true });
-            }
-        });
-        document.addEventListener("click", (e) => {
-            if (pop && !pop.classList.contains("is-hidden") && !pop.contains(e.target) && !orbBtn?.contains(e.target)) {
-                closePopover(false);
-            }
-        });
-        document.addEventListener("keydown", (e) => {
-            if (e.key === "Escape" && pop && !pop.classList.contains("is-hidden")) {
-                closePopover(true);
-            }
-        });
-
         document.getElementById("sound-toggle-btn")?.addEventListener("click", () => {
             window.SoundFX.toggle();
             syncSoundButton();
@@ -846,7 +678,6 @@ window.PortfolioUI = (function () {
         setMode,
         toggleMode,
         pulseCard,
-        showOrbPill,
         updateHUD
     };
 })();
