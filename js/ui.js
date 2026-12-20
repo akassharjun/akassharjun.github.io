@@ -170,7 +170,9 @@ window.PortfolioUI = (function () {
                                 <div class="flex flex-wrap gap-1.5">
                                     ${cat.items.map((i) => `
                                         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/[0.07] font-mono text-xs text-gray-200">
-                                            <i class="${esc(i.devicon)} text-sm" ${i.color ? `style="color:${i.color}"` : ""}></i>
+                                            ${i.lucide
+                                                ? `<i data-lucide="${esc(i.lucide)}" class="w-3.5 h-3.5" ${i.color ? `style="color:${i.color}"` : ""}></i>`
+                                                : `<i class="${esc(i.devicon)} text-sm" ${i.color ? `style="color:${i.color}"` : ""}></i>`}
                                             ${esc(i.name)}
                                         </span>
                                     `).join("")}

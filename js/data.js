@@ -85,15 +85,17 @@ window.PORTFOLIO_DATA = {
             category: "Cloud, AI & Ops",
             icon: "cloud",
             color: "#a78bfa",
-            plainText: "AWS (EC2, Cognito, Secrets Manager), Docker, Nginx, Linux, LLM APIs, GitHub Actions, Jenkins, Playwright, New Relic, Opsgenie",
+            plainText: "AWS (EC2, RDS, Lambda, SES, Amplify, Cognito, Secrets Manager), Docker, Linux, Nginx, LLM APIs, GitHub Actions, Jenkins, Playwright, New Relic, Opsgenie",
             items: [
-                { name: "AWS (EC2, Cognito)", devicon: "devicon-amazonwebservices-plain-wordmark colored" },
+                { name: "AWS (EC2, RDS, Lambda, SES, Amplify, Cognito, Secrets Manager)", devicon: "devicon-amazonwebservices-plain-wordmark colored" },
                 { name: "Docker", devicon: "devicon-docker-plain colored" },
-                { name: "Linux / Nginx", devicon: "devicon-linux-plain", color: "#f0f0f0" },
+                { name: "Linux", devicon: "devicon-linux-plain", color: "#f0f0f0" },
+                { name: "Nginx", devicon: "devicon-nginx-original colored" },
                 { name: "LLM APIs & Agents", devicon: "devicon-python-plain colored" },
                 { name: "GitHub Actions", devicon: "devicon-githubactions-plain colored" },
                 { name: "Playwright", devicon: "devicon-playwright-plain colored" },
-                { name: "New Relic / Opsgenie", devicon: "devicon-opentelemetry-plain colored" }
+                { name: "New Relic", lucide: "activity", color: "#1ce783" },
+                { name: "Opsgenie", lucide: "bell-ring", color: "#2684ff" }
             ]
         }
     ],
