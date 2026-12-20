@@ -1,29 +1,29 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Akassharjun Shanmugarajah — Interactive Line-Art Portfolio</title>
-    <meta name="description" content="Full-screen interactive line-art side-scrolling platformer &amp; editorial portfolio of Akassharjun Shanmugarajah — Backend Software Engineer in Melbourne, AU.">
+    <title>Akassharjun Shanmugarajah — Backend Software Engineer</title>
+    <meta name="description" content="I'm Akassharjun, a backend software engineer in Melbourne, Australia. I work mostly with Go, Node.js and Python.">
+    <link rel="canonical" href="https://akassharjun.com/">
+    <meta property="og:url" content="https://akassharjun.com/">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/devicon.min.css">
-    <link rel="stylesheet" href="css/styles.css?v=7">
+    <link rel="stylesheet" href="css/styles.css?v=13">
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
     <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
 </head>
 
 <body class="platformer-active">
 
     <!-- ==================== FLOATING TOP NAVIGATION ==================== -->
     <nav id="top-nav">
-        <div class="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3">
+        <div class="nav-inner h-full flex items-center justify-between gap-3">
             <a href="#home" id="brand-home-link" class="font-mono text-sm font-semibold text-white hover:text-[#8be9a8] transition-colors flex items-center gap-2">
                 <span class="w-2 h-2 rounded-full bg-[#8be9a8]"></span>
                 <span>~/akassharjun</span>
@@ -39,23 +39,15 @@
             </div>
 
             <div class="flex items-center gap-2">
-                <div id="nav-timer-badge" class="nav-pill hidden lg:inline-flex cursor-default text-gray-400" title="Current run speedrun timer">
-                    <i data-lucide="timer" class="w-3.5 h-3.5 text-gray-500"></i>
-                    <span id="hud-run-timer" class="text-gray-200">0.0s</span>
-                </div>
-                <button type="button" id="nav-orb-badge" class="nav-pill" aria-haspopup="dialog" aria-expanded="false" title="View collected platformer nodes, best time &amp; Gold Trail unlock">
-                    <i data-lucide="diamond" class="w-3.5 h-3.5 text-[#39ff14]"></i>
-                    <span id="hud-orb-count" class="text-white font-semibold">0/14</span>
-                </button>
-                <button type="button" id="sound-toggle-btn" class="nav-pill inline-flex" aria-label="Toggle sound effects" title="Toggle minimalist audio">
+                <button type="button" id="sound-toggle-btn" class="nav-pill inline-flex" aria-label="Toggle sound effects" title="Toggle audio">
                     <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
                     <span class="hidden md:inline">SFX</span>
                 </button>
-                <a href="assets/Akassharjun-Shanmugarajah-CV.pdf" target="_blank" rel="noopener noreferrer" class="nav-pill hidden md:inline-flex">
+                <a href="assets/Akassharjun-Shanmugarajah-CV.pdf" target="_blank" rel="noopener noreferrer" class="nav-pill hidden sm:inline-flex">
                     <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
                     <span>CV.pdf</span>
                 </a>
-                <button type="button" id="mode-toggle-btn" class="nav-pill nav-pill-primary" title="Switch between Platformer &amp; Classic View (Alt+P)">
+                <button type="button" id="mode-toggle-btn" class="nav-pill nav-pill-primary" title="Switch between Interactive & Classic View (Alt+P)">
                     <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
                     <span class="hidden sm:inline">Classic View</span>
                     <span class="sm:hidden">Classic</span>
@@ -64,20 +56,16 @@
         </div>
     </nav>
 
-    <!-- ==================== INTERACTIVE 14/14 RUN POPOVER ==================== -->
-    <div id="run-popover" class="is-hidden" role="dialog" aria-label="Platformer Run Nodes"></div>
-
-    <!-- ==================== 100% FULL-SCREEN GAME WORLD ==================== -->
-    <main id="platformer-view" aria-label="Full-Screen Line-Art Platformer Portfolio">
-        <canvas id="platformer-canvas" tabindex="0" aria-label="Interactive line-art platformer stage"></canvas>
+    <!-- ==================== INTERACTIVE LEFT-SHAFT PORTFOLIO ==================== -->
+    <main id="platformer-view" aria-label="Interactive Portfolio">
+        <canvas id="platformer-canvas" tabindex="0" aria-label="Interactive vertical thruster shaft"></canvas>
         <div id="world-layer"></div>
-        <div id="orb-toast"></div>
 
         <div id="controls-legend">
-            <span><span class="keycap">A</span><span class="keycap">D</span> Run</span>
-            <span><span class="keycap">Space</span> Jump</span>
+            <span><span class="keycap">Space</span>/<span class="keycap">W</span> Hover</span>
+            <span><span class="keycap">A</span><span class="keycap">D</span> Steer</span>
+            <span><span class="keycap">S</span> Dive</span>
             <span><span class="keycap">Shift</span> Dash</span>
-            <span><span class="keycap">Scroll</span> Glide</span>
         </div>
 
         <div id="touch-controls">
@@ -88,97 +76,92 @@
                 <button type="button" class="touch-btn" data-ctrl="right" aria-label="Move Right">
                     <i data-lucide="arrow-right" class="w-4 h-4"></i>
                 </button>
+                <button type="button" class="touch-btn" data-ctrl="down" aria-label="Drop and Dive">
+                    <i data-lucide="arrow-down" class="w-4 h-4"></i>
+                </button>
             </div>
             <div class="flex items-center gap-2">
                 <button type="button" class="touch-btn" data-ctrl="dash" aria-label="Dash">
                     <i data-lucide="zap" class="w-4 h-4"></i>
                 </button>
-                <button type="button" class="touch-btn" data-ctrl="jump" aria-label="Jump">
+                <button type="button" class="touch-btn" data-ctrl="jump" aria-label="Hover Thruster">
                     <i data-lucide="arrow-up" class="w-4 h-4"></i>
                 </button>
             </div>
         </div>
 
-        <div id="route-bar" aria-label="Portfolio Stops"></div>
+        <div id="route-bar" aria-label="Portfolio sections"></div>
     </main>
 
-    <!-- ==================== CODEX EDITORIAL CLASSIC VIEW ==================== -->
+    <!-- ==================== EDITORIAL CLASSIC VIEW ==================== -->
     <div id="classic-view" class="is-hidden">
         <main id="classic-main" tabindex="-1">
-        <!-- 01 // Clean Editorial Hero (No chips, no highlight boxes, optional terminal toggle) -->
         <header id="home" class="pt-16 pb-14 sm:pt-24 sm:pb-16">
             <div class="cv-wrap">
-                <p class="cv-kicker">01 // Backend Software Engineer</p>
+                <p class="cv-kicker">Backend Software Engineer</p>
                 <h1 class="font-display text-4xl sm:text-5xl font-bold text-[#f3f4f6] tracking-tight leading-[1.06] mb-5">
-                    Akassharjun Shanmugarajah.
+                    Akassharjun Shanmugarajah
                 </h1>
                 <p id="classic-hero-lead" class="text-base sm:text-lg text-gray-300 leading-relaxed max-w-2xl mb-4"></p>
                 <p id="classic-hero-meta" class="font-mono text-xs text-gray-500 mb-7"></p>
 
                 <div class="flex flex-wrap items-center gap-5 font-mono text-xs">
                     <a href="mailto:akassharjun@gmail.com" class="cv-link font-semibold">Email</a>
-                    <a href="assets/Akassharjun-Shanmugarajah-CV.pdf" target="_blank" rel="noopener noreferrer" class="cv-link">Download CV (PDF) ↗</a>
-                    <a href="https://github.com/akassharjun" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-white transition-colors">GitHub ↗</a>
-                    <a href="https://linkedin.com/in/akassharjun" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-white transition-colors">LinkedIn ↗</a>
+                    <a href="assets/Akassharjun-Shanmugarajah-CV.pdf" target="_blank" rel="noopener noreferrer" class="cv-link">Download CV (PDF)</a>
+                    <a href="https://github.com/akassharjun" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-white transition-colors">GitHub</a>
+                    <a href="https://linkedin.com/in/akassharjun" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-white transition-colors">LinkedIn</a>
                     <button type="button" id="toggle-classic-term" class="text-gray-400 hover:text-[#8be9a8] transition-colors cursor-pointer">&gt;_ Terminal</button>
-                    <button type="button" id="launch-plat-from-classic" class="text-gray-400 hover:text-[#8be9a8] transition-colors cursor-pointer">Play Platformer →</button>
+                    <button type="button" id="launch-plat-from-classic" class="text-gray-400 hover:text-[#8be9a8] transition-colors cursor-pointer">Interactive view</button>
                 </div>
 
-                <!-- Compact On-Demand Terminal Drawer -->
                 <div id="classic-terminal-drawer" class="mt-6 max-w-2xl is-hidden"></div>
             </div>
         </header>
 
-        <!-- 02 // Compact 4-Row Skills Matrix -->
         <section id="skills" class="cv-section">
             <div class="cv-wrap">
-                <p class="cv-kicker">02 // Stack</p>
-                <h2 class="cv-heading">Built for the backend.</h2>
+                <p class="cv-kicker">Skills</p>
+                <h2 class="cv-heading">What I use</h2>
                 <div id="classic-skills-container" class="border-t border-white/[0.06]"></div>
             </div>
         </section>
 
-        <!-- 03 // Experience (Melbourne + Prior Work Experience) -->
         <section id="work" class="cv-section">
             <div class="cv-wrap">
-                <p class="cv-kicker">03 // Experience</p>
-                <h2 class="cv-heading">Work experience.</h2>
+                <p class="cv-kicker">Work experience</p>
+                <h2 class="cv-heading">Where I've worked</h2>
                 <div id="classic-work-container"></div>
             </div>
         </section>
 
-        <!-- 04 // Education & Research (With UniMelb & UoW Crests) -->
         <section id="education" class="cv-section">
             <div class="cv-wrap">
-                <p class="cv-kicker">04 // Education</p>
-                <h2 class="cv-heading">Education &amp; research.</h2>
+                <p class="cv-kicker">Education</p>
+                <h2 class="cv-heading">Where I studied</h2>
                 <div id="classic-education-container"></div>
             </div>
         </section>
 
-        <!-- 05 // All 7 Distinct Projects -->
         <section id="projects" class="cv-section">
             <div class="cv-wrap">
-                <p class="cv-kicker">05 // Projects</p>
-                <h2 class="cv-heading">Ideas put to work.</h2>
+                <p class="cv-kicker">Projects</p>
+                <h2 class="cv-heading">Things I've built</h2>
                 <div id="classic-projects-container"></div>
             </div>
         </section>
 
-        <!-- 06 // Dedicated Community Section -->
         <section id="community" class="cv-section">
             <div class="cv-wrap">
-                <p class="cv-kicker">06 // Community</p>
-                <h2 class="cv-heading">Clubs, societies &amp; volunteering.</h2>
+                <p class="cv-kicker">Community</p>
+                <h2 class="cv-heading">Clubs and volunteering</h2>
                 <div id="classic-community-container"></div>
             </div>
         </section>
 
-        <!-- 07 // Contact -->
         <section id="contact" class="cv-section">
             <div class="cv-wrap">
-                <p class="cv-kicker">07 // Contact</p>
-                <h2 class="cv-heading">Let's build something useful.</h2>
+                <p class="cv-kicker">Contact</p>
+                <h2 class="cv-heading">Get in touch</h2>
                 <div id="classic-contact-container"></div>
             </div>
         </section>
@@ -192,10 +175,10 @@
         </footer>
     </div>
 
-    <script src="js/data.js?v=7" defer></script>
-    <script src="js/sound.js?v=7" defer></script>
-    <script src="js/platformer.js?v=7" defer></script>
-    <script src="js/ui.js?v=7" defer></script>
+    <script src="js/data.js?v=16" defer></script>
+    <script src="js/sound.js?v=13" defer></script>
+    <script src="js/platformer.js?v=13" defer></script>
+    <script src="js/ui.js?v=15" defer></script>
 
 </body>
 

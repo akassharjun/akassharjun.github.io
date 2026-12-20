@@ -1,6 +1,6 @@
 // ============================================================================
-// Akassharjun Shanmugarajah — Portfolio & Blended Platformer Data
-// Clean, concise copy synced with latest CV
+// Akassharjun Shanmugarajah — Portfolio & Left-Side Thruster Shaft Data
+// Concrete, concise engineering copy synced with latest CV
 // ============================================================================
 
 window.PORTFOLIO_DATA = {
@@ -19,18 +19,16 @@ window.PORTFOLIO_DATA = {
     },
 
     hero: {
-        kicker: "01 // START",
-        headlinePrefix: "Akassharjun",
-        headlineShine: "Shanmugarajah.",
-        leadHtml: "I'm a Melbourne-based <strong>backend software engineer</strong> building APIs and services that hold up in production. I work across <span class=\"hl-green\">Go</span>, <span class=\"hl-cyan\">Node.js</span>, and <span class=\"hl-amber\">Python</span>.",
-        metaLine: "4+ years in backend engineering · Melbourne, Australia · Full Australian working rights"
+        kicker: "Backend Software Engineer",
+        headline: "Akassharjun Shanmugarajah",
+        leadHtml: "I've spent over four years writing backend services in Go, Node.js and Python. These days I work on customs software for an Australian logistics startup.",
+        metaLine: "Melbourne, Australia · Full Australian working rights (485 visa to 2028)"
     },
 
     skillsSection: {
-        kicker: "02 // STACK",
-        headlinePrefix: "Built for",
-        headlineShine: "the backend.",
-        leadHtml: "<strong>Go, Node.js, and Python</strong> for APIs and services; PostgreSQL, Redis, messaging, testing, and the work of keeping systems dependable after release."
+        kicker: "Skills",
+        headline: "What I use",
+        leadHtml: "Most of my day-to-day work is in Go and PostgreSQL. I used FastAPI for my master's project."
     },
 
     skills: [
@@ -39,9 +37,9 @@ window.PORTFOLIO_DATA = {
             category: "Languages",
             icon: "code-2",
             color: "#39ff14",
-            plainText: "Golang, TypeScript, JavaScript (Node.js), Python, Java, Rust, C#, Swift",
+            plainText: "Go, TypeScript, JavaScript (Node.js), Python, Java, Rust, C#, Swift",
             items: [
-                { name: "Golang", devicon: "devicon-go-plain colored" },
+                { name: "Go", devicon: "devicon-go-plain colored" },
                 { name: "TypeScript", devicon: "devicon-typescript-plain colored" },
                 { name: "Node.js", devicon: "devicon-nodejs-plain colored" },
                 { name: "Python", devicon: "devicon-python-plain colored" },
@@ -61,7 +59,7 @@ window.PORTFOLIO_DATA = {
                 { name: "REST", devicon: "devicon-openapi-plain colored" },
                 { name: "gRPC", devicon: "devicon-grpc-plain colored" },
                 { name: "GraphQL", devicon: "devicon-graphql-plain colored" },
-                { name: "Microservices", devicon: "devicon-kubernetes-plain colored" },
+                { name: "Microservices", lucide: "network", color: "#38bdf8" },
                 { name: "Gin / Echo", devicon: "devicon-go-original-wordmark colored" },
                 { name: "FastAPI", devicon: "devicon-fastapi-plain colored" },
                 { name: "ExpressJS", devicon: "devicon-express-original", color: "#f0f0f0" }
@@ -69,7 +67,7 @@ window.PORTFOLIO_DATA = {
         },
         {
             id: "skill-data",
-            category: "Data & Messaging",
+            category: "Databases & Messaging",
             icon: "database",
             color: "#f59e0b",
             plainText: "PostgreSQL, MySQL, MongoDB, Redis, RabbitMQ, Prisma",
@@ -87,39 +85,39 @@ window.PORTFOLIO_DATA = {
             category: "Cloud, AI & Ops",
             icon: "cloud",
             color: "#a78bfa",
-            plainText: "AWS (EC2, Cognito, Secrets Manager), Docker, Nginx, Linux, LLM APIs, GitHub Actions, Jenkins, Playwright, New Relic, Opsgenie",
+            plainText: "AWS (EC2, RDS, Lambda, SES, Amplify, Cognito, Secrets Manager), Docker, Linux, Nginx, LLM APIs, GitHub Actions, Jenkins, Playwright, New Relic, Opsgenie",
             items: [
-                { name: "AWS (EC2, Cognito)", devicon: "devicon-amazonwebservices-plain-wordmark colored" },
+                { name: "AWS (EC2, RDS, Lambda, SES, Amplify, Cognito, Secrets Manager)", devicon: "devicon-amazonwebservices-plain-wordmark colored" },
                 { name: "Docker", devicon: "devicon-docker-plain colored" },
-                { name: "Linux / Nginx", devicon: "devicon-linux-plain", color: "#f0f0f0" },
-                { name: "LLM APIs & Agents", devicon: "devicon-python-plain colored" },
+                { name: "Linux", devicon: "devicon-linux-plain", color: "#f0f0f0" },
+                { name: "Nginx", devicon: "devicon-nginx-original colored" },
+                { name: "LLM APIs & Agents", lucide: "cpu", color: "#a78bfa" },
                 { name: "GitHub Actions", devicon: "devicon-githubactions-plain colored" },
                 { name: "Playwright", devicon: "devicon-playwright-plain colored" },
-                { name: "New Relic / Opsgenie", devicon: "devicon-opentelemetry-plain colored" }
+                { name: "New Relic", lucide: "activity", color: "#1ce783" },
+                { name: "Opsgenie", lucide: "bell-ring", color: "#2684ff" }
             ]
         }
     ],
 
     experienceSection: {
-        currentKicker: "03 // EXPERIENCE · MELBOURNE",
-        currentHeadlinePrefix: "Working in",
-        currentHeadlineShine: "Melbourne.",
-        currentLeadHtml: "Building production backend services for a logistics startup and mentoring software project teams at the University of Melbourne.",
-        priorKicker: "03 // PRIOR WORK EXPERIENCE · 2020 – 2024",
-        priorHeadlinePrefix: "Prior work",
-        priorHeadlineShine: "experience.",
-        priorLeadHtml: "Earlier backend roles across telecom platforms and high-growth food delivery.",
+        currentKicker: "Work experience",
+        currentHeadline: "Current roles",
+        currentLeadHtml: "I split my time between contract work and mentoring students at the University of Melbourne.",
+        priorKicker: "Previous roles",
+        priorHeadline: "Working in Colombo",
+        priorLeadHtml: "Before moving to Melbourne, I worked on food delivery and mobile phone services in Colombo.",
         roles: [
             {
                 id: "role-nda",
                 group: "current",
-                role: "Backend Software Engineer — Contractor",
-                company: "Confidential logistics startup — NDA",
+                role: "Backend Software Engineer (Contractor)",
+                company: "Australian logistics startup (NDA)",
                 location: "Melbourne, Australia",
-                period: "Jul 2025 – Present",
-                badge: "CURRENT",
-                pitchHtml: "Building <strong>Go and PostgreSQL services</strong> from schema to production. Customs integrations handle EDIFACT submissions, acknowledgements, and error reconciliation alongside automated data and document pipelines.",
-                tags: ["Go", "PostgreSQL", "EDIFACT", "APIs", "Event-driven pipelines"]
+                period: "Jul 2025 - Present",
+                badge: "Current",
+                pitchHtml: "I write the Go services that send customs declarations to government and third-party systems. They check EDIFACT messages before submission and match replies to the original requests so we can track down errors.",
+                tags: ["Go", "PostgreSQL", "EDIFACT", "Event-driven pipelines"]
             },
             {
                 id: "role-unimelb",
@@ -127,10 +125,10 @@ window.PORTFOLIO_DATA = {
                 role: "Project Mentor (Casual)",
                 company: "The University of Melbourne",
                 location: "Melbourne, Australia",
-                period: "Feb 2025 – Present",
-                badge: "MENTOR",
-                pitchHtml: "Mentoring <strong>COMP90082 Software Project</strong> teams through regular check-ins, technical guidance, and milestone reviews.",
-                tags: ["COMP90082", "Mentoring", "Technical guidance"]
+                period: "Feb 2025 - Present",
+                badge: "Current",
+                pitchHtml: "I meet with Master of IT teams taking COMP90082 (Software Project). We talk through problems they're stuck on, and I mark their work and give feedback at each milestone.",
+                tags: ["COMP90082", "Code review", "Software delivery"]
             },
             {
                 id: "role-circles",
@@ -138,10 +136,10 @@ window.PORTFOLIO_DATA = {
                 role: "Software Engineer",
                 company: "Circles.Life",
                 location: "Colombo, Sri Lanka",
-                period: "Jul 2022 – Jul 2024",
-                badge: "POVO 2.0",
-                pitchHtml: "Built backend services for KDDI's <strong>povo2.0</strong> across subscriptions, porting, roaming, and recharge. Upgraded a core microservice from Node.js v8 to v18, cutting <strong>10 minutes</strong> from CI/CD, and automated recovery workflows previously handled through L2 rulebooks.",
-                tags: ["Node.js", "Microservices", "Telecom APIs", "On-call"]
+                period: "Jul 2022 - Jul 2024",
+                badge: "povo2.0",
+                pitchHtml: "I worked on number transfers and international roaming for KDDI's povo2.0. I also automated account fixes that support staff used to do by hand. Upgrading one service from Node.js 8 to 18 cut 10 minutes off our CI/CD pipeline.",
+                tags: ["Node.js", "Microservices", "Idempotency", "Distributed tracing"]
             },
             {
                 id: "role-thinksmart",
@@ -149,78 +147,70 @@ window.PORTFOLIO_DATA = {
                 role: "Associate Software Engineer",
                 company: "ThinkSmart Solutions",
                 location: "Colombo, Sri Lanka",
-                period: "Jun 2020 – Jul 2022",
-                badge: "INTERN → ASE",
-                pitchHtml: "Joined as an intern and promoted to ASE in 2021. Built ordering, promotions, and payments for <strong>EatMealFirst V2</strong> while helping migrate the platform from a Node.js monolith to <strong>Go microservices</strong>.",
-                tags: ["Go", "Node.js", "Microservices", "GraphQL", "Payments"]
+                period: "Jun 2020 - Jul 2022",
+                badge: "Intern to associate",
+                pitchHtml: "I joined as an intern and became an associate engineer in June 2021. I helped move EatMealFirst from a Node.js monolith to Go services. For EatMealFirst V2, I built support for ordering from multiple restaurants and sending food to different addresses in a single order.",
+                tags: ["Go", "Node.js", "GraphQL", "Payments"]
             }
         ]
     },
 
     educationSection: {
-        kicker: "04 // EDUCATION",
-        headlinePrefix: "Education",
-        headlineShine: "& research.",
-        leadHtml: "Two degrees, academic honours, and published computer vision research.",
+        kicker: "Education",
+        headline: "Where I studied",
+        leadHtml: "I studied computer science in Colombo before moving to Melbourne for my master's.",
         degrees: [
             {
                 id: "edu-unimelb",
                 degree: "Master of Software Engineering",
                 institution: "The University of Melbourne",
                 location: "Melbourne, Australia",
-                period: "Jul 2024 – Jul 2026",
-                badge: "DISTINCTION",
-                pitchHtml: "Graduated <strong>with Distinction</strong> and named to the <strong>2025 Dean's Honour List</strong>, recognising the top 5% of the cohort."
+                period: "Jul 2024 - Jul 2026",
+                badge: "Distinction",
+                pitchHtml: "I focused on distributed systems and backend infrastructure. I graduated with Distinction and made the 2025 Dean's Honour List (top 5% of my cohort)."
             },
             {
                 id: "edu-uow",
                 degree: "BSc (Hons) in Computer Science",
-                institution: "University of Westminster / Informatics Institute of Technology",
+                institution: "University of Westminster / IIT",
                 location: "Colombo, Sri Lanka",
-                period: "Jan 2019 – Nov 2022",
-                badge: "FIRST CLASS HONOURS",
-                pitchHtml: "Graduated with <strong>First Class Honours</strong> and received the <strong>University of Westminster Prize</strong> for Outstanding Achievements & All-Round Performance."
+                period: "Jan 2019 - Nov 2022",
+                badge: "First Class Honours",
+                pitchHtml: "My degree included industrial experience. I graduated with First Class Honours and received the University of Westminster Prize for Outstanding Achievements and All-Round Performance."
             }
         ],
         publication: {
             id: "edu-pub",
             badge: "IEEE INOCON 2020",
             title: "Speculo: Pattern Recognition with a Deep Convolutional Inverse Graphics Network for Face-Indexing",
-            pitchHtml: "Published research on <strong>face-indexing</strong> with a deep convolutional inverse graphics network.",
+            pitchHtml: "I co-wrote this paper about how Speculo finds where someone appears in a video.",
             url: "https://ieeexplore.ieee.org/document/9298340/"
         }
     },
 
     projectsSection: {
-        kicker: "05 // PROJECTS",
-        headlinePrefix: "Ideas put",
-        headlineShine: "to work.",
-        leadHtml: "Recent builds — an industry capstone and a solo companion web app.",
-        group2Kicker: "05 // RESEARCH & OPEN SOURCE",
-        group2HeadlinePrefix: "Federated",
-        group2HeadlineShine: "learning.",
-        group3Kicker: "05 // OPEN SOURCE & MORE",
-        group3HeadlinePrefix: "Open source",
-        group3HeadlineShine: "& more.",
+        kicker: "Projects",
+        headline: "Things I've built",
+        leadHtml: "For ntewiz, I wrote an importer that reads game history from screenshots and screen recordings.",
         featured: [
-            {
-                id: "proj-zara",
-                name: "ZARA — AI Reporting Agent",
-                badge: "UNIMELB CAPSTONE",
-                badgeColor: "#8BE9A8",
-                period: "Sep 2025 – May 2026",
-                pitchHtml: "Led an <strong>11-person team</strong> as Back-End Lead & Scrum Master for client <strong>Dr. James Quach</strong> (with Dr. Kieran Hymes). Built the FastAPI reporting backend and presented at <strong>UniMelb Endeavour 2026</strong>.",
-                tags: ["FastAPI", "PostgreSQL", "Redis", "SQLAlchemy", "RBAC"],
-                links: []
-            },
             {
                 id: "proj-ntewiz",
                 name: "ntewiz",
-                badge: "RETIRED",
-                badgeColor: "#F8C879",
-                period: "2026 · Retired",
-                pitchHtml: "Solo-built companion app for a live-service game that reached <strong>5,700 monthly visitors</strong> and <strong>22,000 page views</strong> before retirement, with offline-first IndexedDB storage and an OCR import pipeline.",
+                badge: "",
+                badgeColor: "#f59e0b",
+                period: "2026 - Present",
+                pitchHtml: "Players use ntewiz to track their progress and plan how to spend in-game resources. The app works offline and stores their data in the browser. I built and maintain it myself. It gets 5,700 monthly visitors and 22,000 page views.",
                 tags: ["Next.js", "React", "TypeScript", "IndexedDB", "OCR", "Playwright"],
+                links: []
+            },
+            {
+                id: "proj-zara",
+                name: "ZARA",
+                badge: "Master's Capstone",
+                badgeColor: "#8be9a8",
+                period: "Sep 2025 - May 2026",
+                pitchHtml: "We built ZARA to turn research papers into news drafts that editors can revise. I led the FastAPI backend work and was Scrum Master for our team of 11. Our clients were Dr. James Quach and Dr. Kieran Hymes, both at CSIRO. We presented ZARA at UniMelb Endeavour 2026.",
+                tags: ["FastAPI", "PostgreSQL", "Redis", "SQLAlchemy", "RBAC"],
                 links: []
             }
         ],
@@ -228,10 +218,10 @@ window.PORTFOLIO_DATA = {
             {
                 id: "proj-peacemaker",
                 name: "PeaceMaker",
-                badge: "BSC DISSERTATION",
-                badgeColor: "#8BE9A8",
-                period: "Sep 2021 – May 2022",
-                pitchHtml: "Final-year research exploring <strong>Shapley Value incentives</strong> for cross-silo federated learning between competing organisations.",
+                badge: "BSc Dissertation",
+                badgeColor: "#8be9a8",
+                period: "Sep 2021 - May 2022",
+                pitchHtml: "For my dissertation, I looked at why competing organisations might agree to train a model together. I built a prototype that uses Shapley values to reward each organisation based on its contribution.",
                 tags: ["Python", "FastAPI", "RabbitMQ", "Federated Learning"],
                 links: [
                     { label: "GitHub", url: "https://github.com/akassharjun/peacemaker" },
@@ -241,10 +231,10 @@ window.PORTFOLIO_DATA = {
             {
                 id: "proj-svfl",
                 name: "ShapleyValueFL",
-                badge: "PYPI PACKAGE",
-                badgeColor: "#8BE9A8",
+                badge: "PyPI Package",
+                badgeColor: "#8be9a8",
                 period: "Open source",
-                pitchHtml: "Python package for calculating <strong>marginal client contributions</strong> in federated learning, published on PyPI as <em>svfl</em>.",
+                pitchHtml: "I wrote this Python library to calculate how much each participant contributes to a federated learning model. It's on PyPI as svfl.",
                 tags: ["Python", "PyPI", "Federated Learning"],
                 links: [
                     { label: "GitHub", url: "https://github.com/akassharjun/ShapleyValueFL" },
@@ -256,10 +246,10 @@ window.PORTFOLIO_DATA = {
             {
                 id: "proj-speculo",
                 name: "Speculo",
-                badge: "IEEE PUBLISHED",
-                badgeColor: "#78DCE8",
-                period: "2020 – 2021",
-                pitchHtml: "Open-source platform using <strong>DCIGN to index faces in video</strong>. Designed its backend microservices and ML pipeline services.",
+                badge: "IEEE Published",
+                badgeColor: "#38bdf8",
+                period: "2020 - 2021",
+                pitchHtml: "Speculo indexes faces in videos. I designed the backend, including the services that run the machine learning pipeline.",
                 tags: ["Python", "Node.js", "TypeScript"],
                 links: [
                     { label: "GitHub", url: "https://github.com/isala404/speculo" },
@@ -269,10 +259,10 @@ window.PORTFOLIO_DATA = {
             {
                 id: "proj-recyclomedia",
                 name: "RecycloMedia",
-                badge: "TOP 20 WORLDWIDE",
-                badgeColor: "#8BE9A8",
+                badge: "Top 20 Worldwide",
+                badgeColor: "#8be9a8",
                 period: "Hack20 Flutter",
-                pitchHtml: "Recycling and sustainability platform that placed <strong>Top 20 Worldwide</strong> in Hack20 Flutter by Google.",
+                pitchHtml: "Our recycling app placed in the top 20 worldwide in Google's Hack20 Flutter competition.",
                 tags: ["Flutter", "Dart", "Python", "Docker"],
                 links: [
                     { label: "GitHub", url: "https://github.com/Iconicto/recyclomedia" }
@@ -281,10 +271,10 @@ window.PORTFOLIO_DATA = {
             {
                 id: "proj-scaler",
                 name: "Flutter Screen Scaler",
-                badge: "PUB.DEV",
-                badgeColor: "#78DCE8",
+                badge: "pub.dev",
+                badgeColor: "#38bdf8",
                 period: "Open source",
-                pitchHtml: "Dart package for <strong>percentage-based responsive scaling</strong> of Flutter widgets.",
+                pitchHtml: "I wrote this Dart package so you can size Flutter widgets as a percentage of the screen.",
                 tags: ["Dart", "Flutter"],
                 links: [
                     { label: "pub.dev", url: "https://pub.dev/packages/flutter_screen_scaler" }
@@ -294,134 +284,88 @@ window.PORTFOLIO_DATA = {
     },
 
     communitySection: {
-        kicker: "06 // COMMUNITY",
-        headlinePrefix: "Clubs, societies",
-        headlineShine: "& volunteering.",
-        leadHtml: "Helping students build things together and contributing to developer events across Sri Lanka.",
+        kicker: "Community",
+        headline: "Clubs and volunteering",
+        leadHtml: "While I was at IIT in Colombo, I helped run coding events and volunteered at DevFest Sri Lanka.",
         items: [
             {
                 id: "comm-ieee",
                 role: "President",
                 org: "IEEE Computer Society of IIT",
-                period: "2019–2020",
-                pitchHtml: "Led the student society and helped organise <strong>CodeRally</strong> for more than 60 participants."
+                period: "2019 - 2020",
+                pitchHtml: "I organised CodeRally, a programming competition for more than 60 undergraduates."
             },
             {
                 id: "comm-rotaract",
                 role: "IT Director",
                 org: "Rotaract Club of IIT",
                 period: "2019",
-                pitchHtml: "Built the <strong>IIT Game Festival</strong> website and a counter app for <strong>Hotdog Showdown</strong>."
+                pitchHtml: "I built the IIT Game Festival website and an Android app to keep count at Hotdog Showdown, a charity eating contest."
             },
             {
                 id: "comm-mozilla",
                 role: "Student Director",
                 org: "Mozilla Campus Club of IIT",
                 period: "2019",
-                pitchHtml: "Served as Student Director of IIT's Mozilla Campus Club."
+                pitchHtml: "I ran workshops at IIT on the open web."
             },
             {
                 id: "comm-gdg",
                 role: "Technical Volunteer",
                 org: "Google Developer Group Sri Lanka",
                 period: "2019",
-                pitchHtml: "Contributed to the official <strong>DevFest Sri Lanka 2019</strong> app."
+                pitchHtml: "I contributed code to the DevFest Sri Lanka 2019 app."
             },
             {
                 id: "comm-hacktober",
                 role: "Speaker",
                 org: "Hacktoberfest Sri Lanka",
                 period: "2019",
-                pitchHtml: "Gave a <strong>Flutter talk</strong> at Richmond College."
+                pitchHtml: "I gave an introductory talk on Flutter at Richmond College."
             }
         ]
     },
 
     contactSection: {
-        kicker: "07 // CONTACT",
-        headlinePrefix: "Let's build",
-        headlineShine: "something useful.",
-        leadHtml: "I'm based in Melbourne and open to backend software engineering opportunities. <strong>Get in touch</strong> to talk about a role, a project, or the work behind this portfolio.",
-        metaLine: "akassharjun@gmail.com · Melbourne, Australia · Full Australian working rights · CV available as PDF"
+        kicker: "Contact",
+        headline: "Get in touch",
+        leadHtml: "I'm open to backend engineering roles in Melbourne. Email is the easiest way to reach me.",
+        metaLine: "akassharjun@gmail.com · Melbourne, Australia · Full Australian working rights"
     },
 
     // ========================================================================
-    // BLENDED PLATFORMER LEVEL GEOMETRY (12,450px · 7 Stops)
+    // LEFT-SIDE THRUSTER SHAFT SPECIFICATION
+    // Y coordinates are dynamically synced to the real rendered DOM sections!
     // ========================================================================
     platformer: {
-        worldWidth: 12450,
-        finishX: 11880,
         zones: [
-            { id: "about",     index: "01", label: "Start",      accent: "#39ff14", startX: 0,     endX: 1160,  checkpointX: 200 },
-            { id: "skills",    index: "02", label: "Stack",      accent: "#38bdf8", startX: 1160,  endX: 2440,  checkpointX: 1380 },
-            { id: "work",      index: "03", label: "Experience", accent: "#fb923c", startX: 2440,  endX: 4980,  checkpointX: 2660 },
-            { id: "education", index: "04", label: "Education",  accent: "#a78bfa", startX: 4980,  endX: 6320,  checkpointX: 5260 },
-            { id: "projects",  index: "05", label: "Projects",   accent: "#f59e0b", startX: 6320,  endX: 10140, checkpointX: 6580 },
-            { id: "community", index: "06", label: "Community",  accent: "#2dd4bf", startX: 10140, endX: 11320, checkpointX: 10380 },
-            { id: "contact",   index: "07", label: "Contact",    accent: "#f472b6", startX: 11320, endX: 12450, checkpointX: 11580 }
+            { id: "about",     label: "Start",      accent: "#39ff14" },
+            { id: "skills",    label: "Stack",      accent: "#38bdf8" },
+            { id: "work",      label: "Experience", accent: "#fb923c" },
+            { id: "education", label: "Education",  accent: "#a78bfa" },
+            { id: "projects",  label: "Projects",   accent: "#f59e0b" },
+            { id: "community", label: "Community",  accent: "#2dd4bf" },
+            { id: "contact",   label: "Contact",    accent: "#f472b6" }
         ],
 
         platforms: [
-            { x: 640,   y: 78,  w: 150, label: "GO",              linkId: "skill-lang" },
-            { x: 900,   y: 128, w: 150, label: "NODE.JS",         linkId: "skill-lang" },
-            { x: 1560,  y: 80,  w: 160, label: "POSTGRES",        linkId: "skill-data", traceSpan: 0 },
-            { x: 1860,  y: 134, w: 160, label: "ASYNC QUEUE",     linkId: "skill-api", moveX: 70, speed: 1.5, traceSpan: 1 },
-            { x: 2150,  y: 86,  w: 145, label: "AWS · DOCKER",    linkId: "skill-cloud", traceSpan: 2 },
-            { x: 2880,  y: 82,  w: 165, label: "EDIFACT",         linkId: "role-nda" },
-            { x: 3200,  y: 132, w: 165, label: "COMP90082",       linkId: "role-unimelb" },
-            { x: 4000,  y: 84,  w: 165, label: "POVO 2.0",        linkId: "role-circles" },
-            { x: 4440,  y: 132, w: 170, label: "GO SERVICES",     linkId: "role-thinksmart", moveX: 55, speed: 1.4 },
-            { x: 5420,  y: 84,  w: 165, label: "UNIMELB · TOP 5%",linkId: "edu-unimelb" },
-            { x: 5740,  y: 136, w: 170, label: "UOW · FIRST CLASS",linkId: "edu-uow" },
-            { x: 6760,  y: 84,  w: 160, label: "ZARA · AI",       linkId: "proj-zara" },
-            { x: 7100,  y: 136, w: 165, label: "NTEWIZ · RETIRED",linkId: "proj-ntewiz" },
-            { x: 7980,  y: 84,  w: 160, label: "PEACEMAKER",      linkId: "proj-peacemaker" },
-            { x: 8320,  y: 134, w: 160, label: "SVFL · PYPI",     linkId: "proj-svfl", moveX: 55, speed: 1.5 },
-            { x: 9220,  y: 84,  w: 165, label: "SPECULO · IEEE",  linkId: "proj-speculo" },
-            { x: 9560,  y: 132, w: 165, label: "RECYCLOMEDIA",    linkId: "proj-recyclomedia" },
-            { x: 10540, y: 84,  w: 165, label: "CODERALLY · 60+", linkId: "comm-ieee" },
-            { x: 10860, y: 130, w: 160, label: "DEVFEST · FLUTTER",linkId: "comm-gdg" },
-            { x: 11440, y: 78,  w: 140, label: "MELBOURNE" }
-        ],
-
-        jumpPads: [
-            { x: 840 },
-            { x: 1780 },
-            { x: 3140 },
-            { x: 5670 },
-            { x: 7030 },
-            { x: 9490 },
-            { x: 10790 }
-        ],
-
-        boostPads: [
-            { x: 4220, w: 110, label: "-10m CI/CD >>>", boostVx: 860, toast: "TURBO // Node v8→v18 (-10m CI/CD)" },
-            { x: 8740, w: 100, label: "DEPLOY >>>",    boostVx: 820, toast: "TURBO // Trunk-based ship!" }
-        ],
-
-        bounceNodes: [
-            { x: 1110,  y: 155 },
-            { x: 3560,  y: 150 },
-            { x: 6080,  y: 155 },
-            { x: 7600,  y: 155 },
-            { x: 10020, y: 150 }
-        ],
-
-        orbs: [
-            { id: "orb-1",  x: 715,   y: 120, tag: "Go" },
-            { id: "orb-2",  x: 975,   y: 172, tag: "Node.js" },
-            { id: "orb-3",  x: 1640,  y: 122, tag: "PostgreSQL" },
-            { id: "orb-4",  x: 1940,  y: 178, tag: "Async Queue" },
-            { id: "orb-5",  x: 2960,  y: 124, tag: "EDIFACT" },
-            { id: "orb-6",  x: 3280,  y: 176, tag: "COMP90082" },
-            { id: "orb-7",  x: 4080,  y: 126, tag: "povo2.0" },
-            { id: "orb-8",  x: 4525,  y: 178, tag: "EatMealFirst" },
-            { id: "orb-9",  x: 5500,  y: 126, tag: "UniMelb" },
-            { id: "orb-10", x: 5825,  y: 180, tag: "First Class" },
-            { id: "orb-11", x: 6840,  y: 126, tag: "ZARA" },
-            { id: "orb-12", x: 7180,  y: 180, tag: "ntewiz" },
-            { id: "orb-13", x: 8060,  y: 126, tag: "PeaceMaker" },
-            { id: "orb-14", x: 10620, y: 126, tag: "CodeRally" }
+            { xPct: 0.12, wPct: 0.76, label: "START",          anchorType: "section", anchorId: "about", offsetY: 160 },
+            { xPct: 0.44, wPct: 0.48, label: "GO · NODE",      anchorType: "card",    linkId: "skill-lang",      traceSpan: 0 },
+            { xPct: 0.08, wPct: 0.48, label: "APIS · GRPC",    anchorType: "card",    linkId: "skill-api",       traceSpan: 1, moveY: 16, speed: 1.4 },
+            { xPct: 0.44, wPct: 0.48, label: "POSTGRES · AWS", anchorType: "card",    linkId: "skill-cloud",     traceSpan: 2 },
+            { xPct: 0.08, wPct: 0.48, label: "EDIFACT",        anchorType: "card",    linkId: "role-nda" },
+            { xPct: 0.46, wPct: 0.46, label: "COMP90082",      anchorType: "card",    linkId: "role-unimelb",    offsetY: 95 },
+            { xPct: 0.08, wPct: 0.48, label: "POVO 2.0",       anchorType: "card",    linkId: "role-circles",    cicdTurbo: true },
+            { xPct: 0.44, wPct: 0.48, label: "GO SERVICES",    anchorType: "card",    linkId: "role-thinksmart", offsetY: 105, moveX: 0.1, speed: 1.3 },
+            { xPct: 0.08, wPct: 0.48, label: "UNIMELB TOP 5%", anchorType: "card",    linkId: "edu-unimelb" },
+            { xPct: 0.44, wPct: 0.48, label: "IEEE INOCON",    anchorType: "card",    linkId: "edu-pub" },
+            { xPct: 0.08, wPct: 0.48, label: "NTEWIZ",         anchorType: "card",    linkId: "proj-ntewiz" },
+            { xPct: 0.44, wPct: 0.48, label: "ZARA · FASTAPI", anchorType: "card",    linkId: "proj-zara",       offsetY: 105 },
+            { xPct: 0.08, wPct: 0.48, label: "SHAPLEY FL",     anchorType: "card",    linkId: "proj-peacemaker" },
+            { xPct: 0.44, wPct: 0.48, label: "SPECULO · OSS",  anchorType: "card",    linkId: "proj-speculo" },
+            { xPct: 0.08, wPct: 0.48, label: "CODERALLY",      anchorType: "card",    linkId: "comm-ieee" },
+            { xPct: 0.44, wPct: 0.48, label: "DEVFEST",        anchorType: "card",    linkId: "comm-gdg" },
+            { xPct: 0.06, wPct: 0.88, label: "MELBOURNE",      anchorType: "floor",   linkId: "contact-card",    solid: true }
         ]
     }
 };
