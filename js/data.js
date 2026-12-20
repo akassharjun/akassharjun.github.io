@@ -59,7 +59,7 @@ window.PORTFOLIO_DATA = {
                 { name: "REST", devicon: "devicon-openapi-plain colored" },
                 { name: "gRPC", devicon: "devicon-grpc-plain colored" },
                 { name: "GraphQL", devicon: "devicon-graphql-plain colored" },
-                { name: "Microservices", devicon: "devicon-kubernetes-plain colored" },
+                { name: "Microservices", lucide: "network", color: "#38bdf8" },
                 { name: "Gin / Echo", devicon: "devicon-go-original-wordmark colored" },
                 { name: "FastAPI", devicon: "devicon-fastapi-plain colored" },
                 { name: "ExpressJS", devicon: "devicon-express-original", color: "#f0f0f0" }
@@ -91,7 +91,7 @@ window.PORTFOLIO_DATA = {
                 { name: "Docker", devicon: "devicon-docker-plain colored" },
                 { name: "Linux", devicon: "devicon-linux-plain", color: "#f0f0f0" },
                 { name: "Nginx", devicon: "devicon-nginx-original colored" },
-                { name: "LLM APIs & Agents", devicon: "devicon-python-plain colored" },
+                { name: "LLM APIs & Agents", lucide: "cpu", color: "#a78bfa" },
                 { name: "GitHub Actions", devicon: "devicon-githubactions-plain colored" },
                 { name: "Playwright", devicon: "devicon-playwright-plain colored" },
                 { name: "New Relic", lucide: "activity", color: "#1ce783" },
