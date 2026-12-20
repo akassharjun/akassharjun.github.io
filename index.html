@@ -14,7 +14,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/devicon.min.css">
-    <link rel="stylesheet" href="css/styles.css?v=13">
+    <link rel="stylesheet" href="css/styles.css?v=18">
 
     <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
 </head>
@@ -93,25 +93,37 @@
         <div id="route-bar" aria-label="Portfolio sections"></div>
     </main>
 
-    <!-- ==================== EDITORIAL CLASSIC VIEW ==================== -->
+    <!-- ==================== CLASSIC VIEW (SAME DESIGN SYSTEM, NO SHAFT) ==================== -->
     <div id="classic-view" class="is-hidden">
         <main id="classic-main" tabindex="-1">
-        <header id="home" class="pt-16 pb-14 sm:pt-24 sm:pb-16">
+        <header id="home" class="pt-14 pb-12 sm:pt-20 sm:pb-14">
             <div class="cv-wrap">
-                <p class="cv-kicker">Backend Software Engineer</p>
-                <h1 class="font-display text-4xl sm:text-5xl font-bold text-[#f3f4f6] tracking-tight leading-[1.06] mb-5">
-                    Akassharjun Shanmugarajah
-                </h1>
-                <p id="classic-hero-lead" class="text-base sm:text-lg text-gray-300 leading-relaxed max-w-2xl mb-4"></p>
-                <p id="classic-hero-meta" class="font-mono text-xs text-gray-500 mb-7"></p>
+                <p class="world-kicker text-[#39ff14]">Backend Software Engineer</p>
+                <h1 class="world-hero-title">Akassharjun Shanmugarajah</h1>
+                <p id="classic-hero-lead" class="world-lead"></p>
+                <p id="classic-hero-meta" class="world-meta"></p>
 
-                <div class="flex flex-wrap items-center gap-5 font-mono text-xs">
-                    <a href="mailto:akassharjun@gmail.com" class="cv-link font-semibold">Email</a>
-                    <a href="assets/Akassharjun-Shanmugarajah-CV.pdf" target="_blank" rel="noopener noreferrer" class="cv-link">Download CV (PDF)</a>
-                    <a href="https://github.com/akassharjun" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-white transition-colors">GitHub</a>
-                    <a href="https://linkedin.com/in/akassharjun" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-white transition-colors">LinkedIn</a>
-                    <button type="button" id="toggle-classic-term" class="text-gray-400 hover:text-[#8be9a8] transition-colors cursor-pointer">&gt;_ Terminal</button>
-                    <button type="button" id="launch-plat-from-classic" class="text-gray-400 hover:text-[#8be9a8] transition-colors cursor-pointer">Interactive view</button>
+                <div class="flex flex-wrap items-center gap-3">
+                    <a href="assets/Akassharjun-Shanmugarajah-CV.pdf" target="_blank" rel="noopener noreferrer" class="primary-cta bg-[#39ff14] text-black">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>Download CV</span>
+                    </a>
+                    <a href="https://github.com/akassharjun" target="_blank" rel="noopener noreferrer" class="nav-pill py-2">
+                        <i data-lucide="github" class="w-3.5 h-3.5"></i>
+                        <span>GitHub</span>
+                    </a>
+                    <a href="https://linkedin.com/in/akassharjun" target="_blank" rel="noopener noreferrer" class="nav-pill py-2 hover:border-sky-400/60">
+                        <i data-lucide="linkedin" class="w-3.5 h-3.5 text-sky-400"></i>
+                        <span>LinkedIn</span>
+                    </a>
+                    <button type="button" id="toggle-classic-term" class="nav-pill py-2">
+                        <i data-lucide="terminal" class="w-3.5 h-3.5 text-[#8be9a8]"></i>
+                        <span>Terminal</span>
+                    </button>
+                    <button type="button" id="launch-plat-from-classic" class="nav-pill nav-pill-primary py-2">
+                        <i data-lucide="gamepad-2" class="w-3.5 h-3.5"></i>
+                        <span>Interactive view</span>
+                    </button>
                 </div>
 
                 <div id="classic-terminal-drawer" class="mt-6 max-w-2xl is-hidden"></div>
@@ -120,48 +132,52 @@
 
         <section id="skills" class="cv-section">
             <div class="cv-wrap">
-                <p class="cv-kicker">Skills</p>
-                <h2 class="cv-heading">What I use</h2>
-                <div id="classic-skills-container" class="border-t border-white/[0.06]"></div>
+                <p class="world-kicker text-sky-400">Skills</p>
+                <h2 class="world-section-title">What I use</h2>
+                <p id="classic-skills-lead" class="world-lead"></p>
+                <div id="classic-skills-container"></div>
             </div>
         </section>
 
         <section id="work" class="cv-section">
             <div class="cv-wrap">
-                <p class="cv-kicker">Work experience</p>
-                <h2 class="cv-heading">Where I've worked</h2>
+                <p class="world-kicker text-orange-400">Work experience</p>
+                <h2 class="world-section-title">Current roles</h2>
+                <p id="classic-work-lead" class="world-lead"></p>
                 <div id="classic-work-container"></div>
             </div>
         </section>
 
         <section id="education" class="cv-section">
             <div class="cv-wrap">
-                <p class="cv-kicker">Education</p>
-                <h2 class="cv-heading">Where I studied</h2>
+                <p class="world-kicker text-violet-400">Education</p>
+                <h2 class="world-section-title">Where I studied</h2>
+                <p id="classic-education-lead" class="world-lead"></p>
                 <div id="classic-education-container"></div>
             </div>
         </section>
 
         <section id="projects" class="cv-section">
             <div class="cv-wrap">
-                <p class="cv-kicker">Projects</p>
-                <h2 class="cv-heading">Things I've built</h2>
+                <p class="world-kicker text-amber-400">Projects</p>
+                <h2 class="world-section-title mb-5">Things I've built</h2>
                 <div id="classic-projects-container"></div>
             </div>
         </section>
 
         <section id="community" class="cv-section">
             <div class="cv-wrap">
-                <p class="cv-kicker">Community</p>
-                <h2 class="cv-heading">Clubs and volunteering</h2>
+                <p class="world-kicker text-teal-400">Community</p>
+                <h2 class="world-section-title">Clubs and volunteering</h2>
+                <p id="classic-community-lead" class="world-lead"></p>
                 <div id="classic-community-container"></div>
             </div>
         </section>
 
         <section id="contact" class="cv-section">
             <div class="cv-wrap">
-                <p class="cv-kicker">Contact</p>
-                <h2 class="cv-heading">Get in touch</h2>
+                <p class="world-kicker text-pink-400">Contact</p>
+                <h2 class="world-section-title">Get in touch</h2>
                 <div id="classic-contact-container"></div>
             </div>
         </section>
@@ -175,10 +191,10 @@
         </footer>
     </div>
 
-    <script src="js/data.js?v=16" defer></script>
-    <script src="js/sound.js?v=13" defer></script>
-    <script src="js/platformer.js?v=13" defer></script>
-    <script src="js/ui.js?v=15" defer></script>
+    <script src="js/data.js?v=18" defer></script>
+    <script src="js/sound.js?v=18" defer></script>
+    <script src="js/platformer.js?v=18" defer></script>
+    <script src="js/ui.js?v=18" defer></script>
 
 </body>
 

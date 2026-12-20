@@ -183,7 +183,7 @@ window.PORTFOLIO_DATA = {
             id: "edu-pub",
             badge: "IEEE INOCON 2020",
             title: "Speculo: Pattern Recognition with a Deep Convolutional Inverse Graphics Network for Face-Indexing",
-            pitchHtml: "I co-wrote this paper about how Speculo finds where someone appears in a video.",
+            pitchHtml: "Co-authored paper on using a Deep Convolutional Inverse Graphics Network (DC-IGN) to separate 3D pose and illumination for angle-invariant face-indexing across unconstrained CCTV footage.",
             url: "https://ieeexplore.ieee.org/document/9298340/"
         }
     },
@@ -191,15 +191,14 @@ window.PORTFOLIO_DATA = {
     projectsSection: {
         kicker: "Projects",
         headline: "Things I've built",
-        leadHtml: "For ntewiz, I wrote an importer that reads game history from screenshots and screen recordings.",
+        leadHtml: "",
         featured: [
             {
                 id: "proj-ntewiz",
                 name: "ntewiz",
-                badge: "",
+                badge: "Personal",
                 badgeColor: "#f59e0b",
-                period: "2026 - Present",
-                pitchHtml: "Players use ntewiz to track their progress and plan how to spend in-game resources. The app works offline and stores their data in the browser. I built and maintain it myself. It gets 5,700 monthly visitors and 22,000 page views.",
+                pitchHtml: "Companion web app for a live-service game where players track progress, plan resource spending, and import history from screenshots or screen recordings through an OCR pipeline. Built and maintained solo with offline-first IndexedDB storage and Playwright E2E gates on trunk, reaching 5,700 monthly visitors and 22,000 page views.",
                 tags: ["Next.js", "React", "TypeScript", "IndexedDB", "OCR", "Playwright"],
                 links: []
             },
@@ -208,8 +207,7 @@ window.PORTFOLIO_DATA = {
                 name: "ZARA",
                 badge: "Master's Capstone",
                 badgeColor: "#8be9a8",
-                period: "Sep 2025 - May 2026",
-                pitchHtml: "We built ZARA to turn research papers into news drafts that editors can revise. I led the FastAPI backend work and was Scrum Master for our team of 11. Our clients were Dr. James Quach and Dr. Kieran Hymes, both at CSIRO. We presented ZARA at UniMelb Endeavour 2026.",
+                pitchHtml: "Platform that turns research papers into plain-English news drafts with editorial controls. Led the FastAPI backend (async SQLAlchemy, PostgreSQL, Redis, Alembic, RBAC) and served as Scrum Master for an 11-person team with clients Dr. James Quach and Dr. Kieran Hymes (both at CSIRO). Presented at UniMelb Endeavour 2026.",
                 tags: ["FastAPI", "PostgreSQL", "Redis", "SQLAlchemy", "RBAC"],
                 links: []
             }
@@ -220,9 +218,8 @@ window.PORTFOLIO_DATA = {
                 name: "PeaceMaker",
                 badge: "BSc Dissertation",
                 badgeColor: "#8be9a8",
-                period: "Sep 2021 - May 2022",
-                pitchHtml: "For my dissertation, I looked at why competing organisations might agree to train a model together. I built a prototype that uses Shapley values to reward each organisation based on its contribution.",
-                tags: ["Python", "FastAPI", "RabbitMQ", "Federated Learning"],
+                pitchHtml: "Experimental cross-silo federated learning setup built with PySyft, an API gateway, and a round-tracking dashboard. Uses Shapley Value payouts to reward competing organisations according to their marginal contribution to the global model.",
+                tags: ["Python", "PySyft", "FastAPI", "RabbitMQ", "Federated Learning"],
                 links: [
                     { label: "GitHub", url: "https://github.com/akassharjun/peacemaker" },
                     { label: "Thesis", url: "https://drive.google.com/file/d/1bb05WTNSgj42xEbE7MH6LKW1mtOMs9rl/view" }
@@ -233,8 +230,7 @@ window.PORTFOLIO_DATA = {
                 name: "ShapleyValueFL",
                 badge: "PyPI Package",
                 badgeColor: "#8be9a8",
-                period: "Open source",
-                pitchHtml: "I wrote this Python library to calculate how much each participant contributes to a federated learning model. It's on PyPI as svfl.",
+                pitchHtml: "Python package (svfl on PyPI) that computes exact Shapley Values across client coalitions given a custom evaluation metric and model aggregation function such as FedAvg or FedProx.",
                 tags: ["Python", "PyPI", "Federated Learning"],
                 links: [
                     { label: "GitHub", url: "https://github.com/akassharjun/ShapleyValueFL" },
@@ -248,9 +244,8 @@ window.PORTFOLIO_DATA = {
                 name: "Speculo",
                 badge: "IEEE Published",
                 badgeColor: "#38bdf8",
-                period: "2020 - 2021",
-                pitchHtml: "Speculo indexes faces in videos. I designed the backend, including the services that run the machine learning pipeline.",
-                tags: ["Python", "Node.js", "TypeScript"],
+                pitchHtml: "Open-source CCTV surveillance platform using a Deep Convolutional Inverse Graphics Network (DC-IGN) to index and match faces across camera angles so users can browse footage by people instead of scrubbing frames. Designed the backend and ML pipeline services.",
+                tags: ["Python", "OpenCV", "Node.js", "MongoDB", "Docker"],
                 links: [
                     { label: "GitHub", url: "https://github.com/isala404/speculo" },
                     { label: "IEEE Paper", url: "https://ieeexplore.ieee.org/document/9298340/" }
@@ -261,9 +256,8 @@ window.PORTFOLIO_DATA = {
                 name: "RecycloMedia",
                 badge: "Top 20 Worldwide",
                 badgeColor: "#8be9a8",
-                period: "Hack20 Flutter",
-                pitchHtml: "Our recycling app placed in the top 20 worldwide in Google's Hack20 Flutter competition.",
-                tags: ["Flutter", "Dart", "Python", "Docker"],
+                pitchHtml: "Vintage-styled environmental community platform built for Google's Hack20 Flutter (Top 20 Worldwide). Users join pollution-prevention events like beach cleanups and workshops, donate to causes, and earn tiered badges, backed by a Django REST and PostgreSQL API with org dashboards and RBAC. Worked on UI/UX and Flutter development.",
+                tags: ["Flutter", "Dart", "Django REST", "PostgreSQL"],
                 links: [
                     { label: "GitHub", url: "https://github.com/Iconicto/recyclomedia" }
                 ]
@@ -273,8 +267,7 @@ window.PORTFOLIO_DATA = {
                 name: "Flutter Screen Scaler",
                 badge: "pub.dev",
                 badgeColor: "#38bdf8",
-                period: "Open source",
-                pitchHtml: "I wrote this Dart package so you can size Flutter widgets as a percentage of the screen.",
+                pitchHtml: "Flutter package on pub.dev for percentage-based screen and parent-relative responsive sizing (.h, .w, .sp extensions, plus EdgeInsets and BorderRadius helpers) inspired by CSS viewport units.",
                 tags: ["Dart", "Flutter"],
                 links: [
                     { label: "pub.dev", url: "https://pub.dev/packages/flutter_screen_scaler" }

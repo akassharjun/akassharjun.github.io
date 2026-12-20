@@ -77,7 +77,7 @@ body.classic-active {
 }
 
 body.classic-active #top-nav .nav-inner {
-    max-width: 980px;
+    max-width: 1040px;
     width: 100%;
     padding: 0 24px;
 }
@@ -441,88 +441,14 @@ body.classic-active #top-nav .nav-inner {
 }
 
 .cv-wrap {
-    max-width: 980px;
+    max-width: 1040px;
     margin: 0 auto;
     padding: 0 24px;
 }
 
 .cv-section {
-    padding: 56px 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.cv-kicker {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    color: var(--accent);
-    margin-bottom: 10px;
-}
-
-.cv-heading {
-    font-family: 'Space Grotesk', sans-serif;
-    font-size: clamp(1.5rem, 2.5vw, 1.9rem);
-    font-weight: 600;
-    color: #f3f4f6;
-    letter-spacing: -0.02em;
-    margin-bottom: 24px;
-}
-
-.cv-link {
-    color: var(--accent);
-    text-decoration: none;
-    border-bottom: 1px solid rgba(139, 233, 168, 0.35);
-    padding-bottom: 1px;
-    transition: color 0.15s, border-color 0.15s;
-}
-
-.cv-link:hover {
-    color: #ffffff;
-    border-bottom-color: #ffffff;
-}
-
-.cv-subtle-card {
-    background: rgba(255, 255, 255, 0.018);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 10px;
-    padding: 20px;
-    transition: border-color 0.2s ease;
-}
-
-.cv-subtle-card:hover {
-    border-color: rgba(139, 233, 168, 0.35);
-}
-
-.cv-matrix-row {
-    display: grid;
-    grid-template-columns: 180px 1fr;
-    gap: 16px;
-    padding: 12px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.cv-matrix-row:last-child {
-    border-bottom: none;
-}
-
-.cv-timeline-row {
-    display: grid;
-    grid-template-columns: 175px 1fr;
-    gap: 20px;
-    padding: 18px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.cv-timeline-row:last-child {
-    border-bottom: none;
-}
-
-@media (max-width: 640px) {
-    .cv-matrix-row,
-    .cv-timeline-row {
-        grid-template-columns: 1fr;
-        gap: 6px;
-    }
+    padding: 48px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 /* Compact Toggleable Terminal (Classic View) */
